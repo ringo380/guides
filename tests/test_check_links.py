@@ -161,9 +161,10 @@ def test_bad_certificate_is_broken(tmp_path):
     assert url in proc.stdout.split("Broken links:")[1]
 
 
-def test_bot_block_is_reported_not_failed(tmp_path):
+@pytest.mark.parametrize("code", ["403", "406"])
+def test_bot_block_is_reported_not_failed(tmp_path, code):
     url = "https://blocked.test/x"
-    proc = run_check(tmp_path, {url: "403 0"})
+    proc = run_check(tmp_path, {url: f"{code} 0"})
     assert proc.returncode == 0
     assert "Blocked by the remote host" in proc.stdout
     assert url in proc.stdout.split("Blocked by the remote host")[1]
