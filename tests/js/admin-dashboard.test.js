@@ -6,27 +6,13 @@ import { resolve } from "path";
 const PAYLOAD = {
   range: "28d",
   generatedAt: "2026-07-24T12:00:00.000Z",
-  stale: false,
-  ageSeconds: 0,
-  ga4: {
-    // The population the server actually sends. GA4 sits behind the cookie
-    // banner, so a fixture claiming "all visitors" would be testing a label
-    // the API stopped making.
-    population: "readers who accepted analytics cookies and do not block the tag",
-    activeUsers: 1234,
-    sessions: 2000,
-    topPages: [{ path: "/Git/git-basics/", views: 500 }],
-    events: { quiz_answer: 42 },
-    propertyId: "525117219",
-    reported: true,
-  },
   progress: {
     population: "signed-in users only",
-    registeredUsers: 7,
+    registeredUsers: 1234,
     pages: [{
       pageKey: "/Git/git-basics/",
       usersWithProgress: 5,
-      sectionsRead: 20,
+      sectionsRead: 37,
       quizzesAttempted: 4,
       quizzesPassed: 3,
       exercisesCompleted: 2,
@@ -49,15 +35,19 @@ describe("admin dashboard renderer", () => {
     window.RunbookAdminDashboard.renderPayload(root, PAYLOAD);
     const text = root.textContent;
     expect(text).toContain("1234");
-    expect(text).toContain("2000");
-    expect(text).toContain("7");
-    expect(text).toContain("42");
+    expect(text).toContain("/Git/git-basics/");
+    expect(text).toContain("37");
   });
 
-  it("labels each section with its population", () => {
+  it("labels the progress section with its population", () => {
     window.RunbookAdminDashboard.renderPayload(root, PAYLOAD);
-    expect(root.textContent).toContain("accepted analytics cookies");
     expect(root.textContent).toContain("signed-in users only");
+  });
+
+  it("renders no Google Analytics section", () => {
+    window.RunbookAdminDashboard.renderPayload(root, PAYLOAD);
+    expect(root.textContent).not.toContain("Google Analytics");
+    expect(root.textContent).not.toContain("cached");
   });
 
   it("gives every table a caption and scoped headers", () => {
@@ -72,19 +62,9 @@ describe("admin dashboard renderer", () => {
     });
   });
 
-  it("states staleness in words when serving cached data", () => {
-    window.RunbookAdminDashboard.renderPayload(root, {
-      ...PAYLOAD, stale: true, ageSeconds: 3600,
-    });
-    expect(root.textContent.toLowerCase()).toContain("cached");
-  });
-
-  it("renders the progress half when GA4 is unavailable", () => {
-    window.RunbookAdminDashboard.renderPayload(root, {
-      ...PAYLOAD, ga4: { population: "all visitors", error: "unavailable" },
-    });
-    expect(root.textContent).toContain("unavailable");
-    expect(root.textContent).toContain("7");
+  it("states when the figures were generated", () => {
+    window.RunbookAdminDashboard.renderPayload(root, PAYLOAD);
+    expect(root.textContent).toContain("Live data as of 2026-07-24T12:00:00.000Z");
   });
 });
 
@@ -228,21 +208,6 @@ describe("admin dashboard announcements", () => {
     expect(root.textContent).toContain("1234");
   });
 
-  it("announces that GA counted nobody, distinctly from GA being unavailable", async () => {
-    // The two sound alike and mean opposite things: one is a fault to chase,
-    // the other is a fact about the audience. A reader hearing the wrong one
-    // goes to check credentials that are working.
-    scriptedFetch({
-      ...PAYLOAD,
-      ga4: { ...PAYLOAD.ga4, activeUsers: 0, sessions: 0, reported: false },
-    }, TRAFFIC);
-    await window.RunbookAdminDashboard.init();
-
-    const spoken = live().textContent;
-    expect(spoken).toContain("counted nobody");
-    expect(spoken).not.toContain("unavailable");
-  });
-
   it("announces one sentence for a refresh, not the whole dashboard", async () => {
     scriptedFetch(PAYLOAD, TRAFFIC);
     await window.RunbookAdminDashboard.init();
@@ -255,23 +220,12 @@ describe("admin dashboard announcements", () => {
     expect(spoken).not.toContain("Per-guide progress");
   });
 
-  it("says in the announcement when the figures are cached", async () => {
-    // Staleness changes whether the reader should trust what follows, so it is
-    // the one detail worth spending the sentence on.
-    scriptedFetch({ ...PAYLOAD, stale: true, ageSeconds: 900 }, TRAFFIC);
-    await window.RunbookAdminDashboard.init();
-
-    expect(live().textContent).toContain("cached data");
-    expect(live().textContent).toContain("15 minutes old");
-  });
-
-  it("names each missing half in the announcement", async () => {
+  it("names a missing traffic section in the announcement", async () => {
     // A reader who cannot see the page has no other way to tell a section that
     // is empty from one that failed.
-    scriptedFetch({ ...PAYLOAD, ga4: { ...PAYLOAD.ga4, error: "unavailable" } }, undefined);
+    scriptedFetch(PAYLOAD, undefined);
     await window.RunbookAdminDashboard.init();
 
-    expect(live().textContent).toContain("Google Analytics data is unavailable");
     expect(live().textContent).toContain("First-party traffic is unavailable");
   });
 
@@ -389,7 +343,7 @@ describe("admin dashboard first-party traffic", () => {
     expect(root.querySelector("canvas")).toBeNull();
   });
 
-  it("labels the section as covering all readers, not the GA4 population", () => {
+  it("labels the section as covering all readers", () => {
     window.RunbookAdminDashboard.renderTraffic(root, TRAFFIC);
     expect(root.textContent).toContain("first-party");
     expect(root.textContent.toLowerCase()).toContain("all readers");
@@ -445,83 +399,19 @@ describe("admin dashboard first-party traffic", () => {
     expect(root.querySelector("table")).toBeNull();
   });
 
-  it("leaves the GA4 section intact when first-party traffic fails", () => {
+  it("leaves the progress section intact when first-party traffic fails", () => {
     window.RunbookAdminDashboard.renderPayload(root, PAYLOAD);
     window.RunbookAdminDashboard.renderTraffic(root, null);
     expect(root.textContent).toContain("1234");
-    expect(root.textContent).toContain("accepted analytics cookies");
+    expect(root.textContent).toContain("signed-in users only");
   });
 
-  it("keeps the two populations in separate sections", () => {
+  it("renders exactly one traffic section, the first-party one", () => {
     window.RunbookAdminDashboard.renderPayload(root, PAYLOAD);
     window.RunbookAdminDashboard.renderTraffic(root, TRAFFIC);
     const headings = Array.from(root.querySelectorAll("h2")).map((h) => h.textContent);
-    // Two distinct traffic headings, each naming its own population. One
-    // merged table would imply the numbers are the same quantity.
-    expect(headings.filter((h) => h.startsWith("Traffic")).length).toBe(2);
-    expect(headings.some((h) => h.includes("accepted analytics cookies"))).toBe(true);
-    expect(headings.some((h) => h.includes("first-party"))).toBe(true);
-  });
-});
-
-describe("admin dashboard GA4 emptiness", () => {
-  let root;
-
-  const EMPTY_GA4 = {
-    ...PAYLOAD,
-    ga4: {
-      population: "readers who accepted analytics cookies and do not block the tag",
-      activeUsers: 0,
-      sessions: 0,
-      topPages: [],
-      events: {},
-      propertyId: "525117219",
-      reported: false,
-    },
-  };
-
-  beforeEach(async () => {
-    root = document.createElement("div");
-    document.body.appendChild(root);
-    await loadComponent("admin/dashboard");
-  });
-
-  afterEach(() => cleanup());
-
-  it("says a rowless GA4 answer is an answer, and names the property", () => {
-    // An all-zero section is byte-identical to what a query against the wrong
-    // property produces. Without this the page leaves the reader to guess
-    // which one they are looking at, which is what #163 actually cost.
-    window.RunbookAdminDashboard.renderPayload(root, EMPTY_GA4);
-    const text = root.textContent;
-    expect(text).toContain("returned no rows");
-    expect(text).toContain("525117219");
-    expect(text).toContain("first-party");
-  });
-
-  it("does not call a rowless answer unavailable", () => {
-    // "Unavailable" is the failure branch. Reporting a working query as a
-    // failure sends the admin to check credentials that are fine.
-    window.RunbookAdminDashboard.renderPayload(root, EMPTY_GA4);
-    expect(root.textContent).not.toContain("Google Analytics data is unavailable");
-    // The tables still render: zero is a number the admin asked for.
-    expect(root.querySelectorAll("table").length).toBeGreaterThan(1);
-  });
-
-  it("stays quiet about emptiness when rows came back", () => {
-    window.RunbookAdminDashboard.renderPayload(root, PAYLOAD);
-    expect(root.textContent).not.toContain("returned no rows");
-  });
-
-  it("keeps the note out of the way when GA4 failed outright", () => {
-    // Both branches would otherwise fire: an error section has no rows either,
-    // and telling the admin both "unavailable" and "the query worked" in one
-    // render is worse than telling them neither.
-    window.RunbookAdminDashboard.renderPayload(root, {
-      ...PAYLOAD,
-      ga4: { population: "x", error: "unavailable", reported: false },
-    });
-    expect(root.textContent).toContain("unavailable");
-    expect(root.textContent).not.toContain("returned no rows");
+    const traffic = headings.filter((h) => h.startsWith("Traffic"));
+    expect(traffic.length).toBe(1);
+    expect(traffic[0]).toContain("first-party");
   });
 });

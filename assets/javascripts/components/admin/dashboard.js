@@ -116,43 +116,9 @@
     var out = content(root);
     out.textContent = "";
 
-    var freshness = payload.stale
-      ? "Showing cached data, " + Math.round(payload.ageSeconds / 60) +
-        " minutes old, because the live fetch failed."
-      : "Live data as of " + payload.generatedAt + ".";
-    out.appendChild(el("p", { class: "admin-freshness" }, freshness));
+    out.appendChild(el("p", { class: "admin-freshness" },
+      "Live data as of " + payload.generatedAt + "."));
     out.appendChild(el("p", {}, "Range: " + payload.range));
-
-    var ga4 = payload.ga4 || {};
-    out.appendChild(el("h2", {}, "Traffic (" + ga4.population + ")"));
-    if (ga4.error) {
-      out.appendChild(
-        el("p", { class: "admin-error" },
-          "Google Analytics data is " + ga4.error + ". The figures below cover signed-in users only.")
-      );
-    } else {
-      // An all-zero GA4 section is byte-for-byte what a broken query produces,
-      // and for months it was read as one. Saying which property answered, and
-      // that it answered with no rows, is what separates "nobody was counted"
-      // from "nothing was asked properly".
-      if (ga4.reported === false) {
-        out.appendChild(el("p", { class: "admin-note" },
-          "Google Analytics returned no rows for this range" +
-          (ga4.propertyId ? " (property " + ga4.propertyId + ")" : "") +
-          ". The query worked; nobody in this population was counted. Only " +
-          "readers who accept the cookie banner and do not block the tag reach " +
-          "GA at all, so compare the first-party traffic section below before " +
-          "concluding the site had no visitors."));
-      }
-      out.appendChild(table("Traffic totals", ["Metric", "Value"], [
-        ["Active users", ga4.activeUsers],
-        ["Sessions", ga4.sessions],
-      ]));
-      out.appendChild(table("Top pages by views", ["Page", "Views"],
-        (ga4.topPages || []).map(function (p) { return [p.path, p.views]; })));
-      out.appendChild(table("Event counts", ["Event", "Count"],
-        Object.keys(ga4.events || {}).map(function (k) { return [k, ga4.events[k]]; })));
-    }
 
     var pr = payload.progress || {};
     out.appendChild(el("h2", {}, "Progress (" + pr.population + ")"));
@@ -170,14 +136,10 @@
   }
 
   /**
-   * First-party traffic. Rendered as its own section, never merged into the
-   * GA4 tables above.
-   *
-   * The two measure different populations - GA4 sees only readers who accepted
-   * consent and are not blocking it, this sees everyone - so the numbers will
-   * disagree, sometimes by a lot. A single combined table would imply they are
-   * the same quantity measured twice, which is a worse error than showing two
-   * sections and saying what each one covers.
+   * First-party traffic, the only traffic section. A Google Analytics section
+   * used to sit above it; GA4 saw only readers who accepted the cookie banner
+   * and did not block the tag, about 3% of what this counts, and was removed
+   * (#198).
    */
   function renderTraffic(root, traffic) {
     // Appended to the same container renderPayload wrote, never cleared: this
@@ -187,8 +149,7 @@
 
     if (!traffic || traffic.error) {
       out.appendChild(el("p", { class: "admin-error" },
-        "First-party traffic is unavailable. The Google Analytics section above " +
-        "covers consenting, non-blocking readers only."));
+        "First-party traffic is unavailable."));
       return;
     }
 
@@ -345,17 +306,7 @@
    * trust the numbers without being read the numbers.
    */
   function summarize(payload, traffic) {
-    var parts = [payload.stale
-      ? "Dashboard updated with cached data, " +
-        Math.round(payload.ageSeconds / 60) + " minutes old."
-      : "Dashboard updated with live data."];
-    var ga4 = payload.ga4 || {};
-    if (ga4.error) parts.push("Google Analytics data is unavailable.");
-    // Distinct from unavailable, and worth hearing: one is a fault, the other
-    // is an answer.
-    else if (ga4.reported === false) {
-      parts.push("Google Analytics counted nobody in this range.");
-    }
+    var parts = ["Dashboard updated with live data."];
     if (!traffic || traffic.error) parts.push("First-party traffic is unavailable.");
     return parts.join(" ");
   }

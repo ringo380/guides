@@ -2,8 +2,6 @@ import { withSupabase } from "npm:@supabase/server@^1";
 import { corsHeaders, resolveCorsOrigin } from "./lib/cors.ts";
 import { buildFetch } from "./lib/compose.ts";
 import { parseRange } from "./lib/range.ts";
-import { isFresh, selectPayload } from "./lib/cache.ts";
-import { fetchGa4 } from "./lib/ga4.ts";
 import { fetchProgress } from "./lib/progress.ts";
 import { fetchTraffic } from "./lib/traffic.ts";
 import { buildPayload } from "./lib/merge.ts";
@@ -142,10 +140,10 @@ const handler = async (req: Request, ctx: any) => {
       return json({ admin: true }, 200, origin);
     }
 
-    // Deliberately uncached, unlike /overview. That one caches because GA4 is a
-    // rate-limited third party whose failure has to survive as stale data; this
-    // reads local Postgres in one query, so a cache would buy nothing and cost
-    // the freshness that makes the panel worth looking at.
+    // Uncached, like /overview: both read local Postgres, so a cache would buy
+    // nothing and cost the freshness that makes the panel worth looking at.
+    // /overview cached only while it also called Google Analytics, a
+    // rate-limited third party whose failures had to survive as stale data.
     if (route === "traffic") {
       let range;
       try {
@@ -164,49 +162,8 @@ const handler = async (req: Request, ctx: any) => {
         return json({ error: "invalid range" }, 400, origin);
       }
 
-      const now = new Date();
-      const cacheKey = `overview:${range.key}`;
-
-      const { data: cached } = await ctx.supabaseAdmin
-        .from("admin_metrics_cache")
-        .select("payload, fetched_at")
-        .eq("key", cacheKey)
-        .maybeSingle();
-
-      if (cached && isFresh(cached.fetched_at, now)) {
-        return json({ ...cached.payload, stale: false, ageSeconds: 0 }, 200, origin);
-      }
-
-      const [ga4, progress] = await Promise.all([
-        fetchGa4(range.days),
-        fetchProgress(ctx.supabaseAdmin),
-      ]);
-
-      // Only cache a complete payload. A GA4 failure must not overwrite good
-      // cached data with a half-empty result.
-      const fresh = ga4 === null ? null : buildPayload(range.key, ga4, progress, now);
-      if (fresh !== null) {
-        await ctx.supabaseAdmin.from("admin_metrics_cache").upsert({
-          key: cacheKey,
-          payload: fresh,
-          fetched_at: now.toISOString(),
-        });
-      }
-
-      const chosen = selectPayload(cached ?? null, fresh, now);
-      if (chosen.payload === null) {
-        // No cache and GA4 down: still return the progress half.
-        return json(
-          { ...(buildPayload(range.key, null, progress, now) as object), stale: false, ageSeconds: null },
-          200,
-          origin,
-        );
-      }
-      return json(
-        { ...(chosen.payload as object), stale: chosen.stale, ageSeconds: chosen.ageSeconds },
-        200,
-        origin,
-      );
+      const progress = await fetchProgress(ctx.supabaseAdmin);
+      return json(buildPayload(range.key, progress, new Date()), 200, origin);
     }
 
     if (route === "user") {
