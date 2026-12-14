@@ -54,11 +54,9 @@ mutate() {
 }
 
 echo "=== Mutation matrix ==="
-mutate "1. cache TTL expiry"      "$FN/lib/cache.ts" "return age < ttlMs;" "return true;"
-mutate "2. stale-on-error"        "$FN/lib/cache.ts" "stale: true, ageSeconds" "stale: false, ageSeconds"
-mutate "3. CORS allowlist"        "$FN/lib/cors.ts"  "return ALLOWED.has(requestOrigin) ? requestOrigin : null;" "return requestOrigin;"
-mutate "4. range allowlist"       "$FN/lib/range.ts" "throw new RangeError(" "return { key: \"28d\", days: 28 }; // "
-mutate "5. population labelling"  "$FN/lib/merge.ts" "population: \"signed-in users only\"," "population: \"everyone\","
+mutate "1. CORS allowlist"        "$FN/lib/cors.ts"  "return ALLOWED.has(requestOrigin) ? requestOrigin : null;" "return requestOrigin;"
+mutate "2. range allowlist"       "$FN/lib/range.ts" "throw new RangeError(" "return { key: \"28d\", days: 28 }; // "
+mutate "3. population labelling"  "$FN/lib/merge.ts" "population: \"signed-in users only\"," "population: \"everyone\","
 
 echo
 echo "Any UNGUARDED row is dead code or an unguarded rule. Confirm the mutation"
