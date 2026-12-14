@@ -139,10 +139,14 @@ check_url() {
 
   case "$code" in
     2*|3*)       printf 'OK\t%s\t%s\n' "$code" "$url" ;;
-    401|402|403|418|429|999)
+    401|402|403|406|418|429|999)
       # Bot detection and rate limits, not broken content: freedesktop.org
       # answers 418 to anything that is not a browser, and metacpan.org answers
-      # 402 to non-browser clients. Reported, not failed.
+      # 402 to non-browser clients. 406 is mod_security's default deny code:
+      # perlmonks.org answers it to GitHub's runners and 200 to the same
+      # request from a home connection (#200). We send Accept */*, so a real
+      # content-negotiation failure is not what a 406 means here. Reported,
+      # not failed.
       printf 'BLOCKED\t%s\t%s\n' "$code" "$url" ;;
     *)           printf 'BROKEN\t%s\t%s\n' "$code" "$url" ;;
   esac
