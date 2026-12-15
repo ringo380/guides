@@ -1,5 +1,5 @@
 ---
-description: "Guides on Docker and containers, from images and the container lifecycle through Compose orchestration, production-ready Dockerfiles, and container networking."
+description: "Guides on Docker and containers, from images and the container lifecycle through Compose orchestration, production-ready Dockerfiles, container networking, and persistent storage."
 ---
 # Docker and Containers
 
@@ -54,6 +54,18 @@ Docker is a platform for developing, shipping, and running applications in isola
 <span class="meta-time">40 min</span>
 </div>
 <p class="topic-card__description">Bridge, host, and overlay networks, container DNS, port publishing, multi-network isolation, and connectivity troubleshooting.</p>
+</div>
+<span class="topic-card__check" aria-hidden="true">&#10003;</span>
+</a>
+<a class="topic-card" href="volumes/" data-guide="volumes" data-topic="Docker">
+<span class="topic-card__number">5</span>
+<div class="topic-card__body">
+<div class="topic-card__title">Docker Volumes and Storage</div>
+<div class="topic-card__meta">
+<span class="meta-difficulty meta-difficulty--intermediate">Intermediate</span>
+<span class="meta-time">35 min</span>
+</div>
+<p class="topic-card__description">Named volumes, bind mounts, and tmpfs mounts, permissions, backup and restore, storage drivers, and volume drivers.</p>
 </div>
 <span class="topic-card__check" aria-hidden="true">&#10003;</span>
 </a>
