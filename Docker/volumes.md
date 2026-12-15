@@ -75,7 +75,7 @@ docker volume ls
 docker volume inspect pgdata --format '{{ .Mountpoint }}'
 ```
 
-On Docker Engine for Linux the mountpoint is a directory under `/var/lib/docker/volumes/`. On Docker Desktop it is inside Docker's virtual machine, so you will not find it on your Mac or Windows disk. Either way, treat that path as Docker's private business and work with the volume through containers rather than editing files there directly.
+On Docker Engine for Linux the mountpoint is a directory under `/var/lib/docker/volumes/` (or `~/.local/share/docker/volumes/` when Docker runs in rootless mode). On Docker Desktop it is inside Docker's virtual machine, so you will not find it on your Mac or Windows disk. Either way, treat that path as Docker's private business and work with the volume through containers rather than editing files there directly.
 
 Named volumes have a few properties that make them the default choice for application data:
 
@@ -95,7 +95,7 @@ You can turn the copy off with the `volume-nocopy` option to `--mount`, shown in
 
 A volume mounted without a name, such as `-v /data`, is an **anonymous volume**. Docker gives it a random ID. Images can also declare them with a `VOLUME` instruction in the Dockerfile, which creates an anonymous volume at that path every time a container starts without something else mounted there.
 
-Anonymous volumes are easy to lose track of. They are removed with the container only if you started it with `--rm`. Otherwise they stay behind, unnamed, after the container is gone. If the data matters, give the volume a name.
+Anonymous volumes are easy to lose track of. They are removed with the container only if you started it with `--rm` or remove it with `docker rm -v`. Otherwise they stay behind, unnamed, after the container is gone. If the data matters, give the volume a name.
 
 ---
 
@@ -104,9 +104,10 @@ Anonymous volumes are easy to lose track of. They are removed with the container
 There are two ways to write a mount on the command line. `-v` (or `--volume`) packs everything into a colon-separated string. `--mount` uses explicit `key=value` pairs:
 
 ```bash
-# These two are equivalent
-docker run -d -v pgdata:/var/lib/postgresql/data postgres:16
-docker run -d --mount type=volume,source=pgdata,target=/var/lib/postgresql/data postgres:16
+# Two ways to write the same mount (shown for comparison - not meant to run
+# while the db container above is still using pgdata)
+docker run -d -e POSTGRES_PASSWORD=secret -v pgdata:/var/lib/postgresql/data postgres:16
+docker run -d -e POSTGRES_PASSWORD=secret --mount type=volume,source=pgdata,target=/var/lib/postgresql/data postgres:16
 ```
 
 `--mount` is longer, but it says what it means, and it supports every option. The Docker documentation recommends it for that reason. The most useful keys are:
@@ -119,7 +120,7 @@ docker run -d --mount type=volume,source=pgdata,target=/var/lib/postgresql/data 
 | `readonly` | Mount read-only |
 | `volume-nocopy` | Skip copying the image's files into a new volume |
 
-The two forms also differ in one important way. With `-v`, if a bind-mount source path does not exist on the host, Docker silently creates it as an empty directory. With `--mount`, Docker refuses to start the container and reports the missing path. A typo in `-v ./confg:/etc/app` gives you a container with an empty config directory. The same typo with `--mount` gives you an error you will notice.
+The two forms also differ in one important way. With `-v`, if a bind-mount source path does not exist on the host, Docker silently creates it as an empty directory. With `--mount`, Docker refuses to start the container and reports the missing path. (Relative sources such as `./config` work with `-v` from Docker Engine 23.0; older versions reject them as invalid volume names, so use `"$(pwd)/config"` there.) A typo in `-v ./confg:/etc/app` gives you a container with an empty config directory. The same typo with `--mount` gives you an error you will notice.
 
 !!! tip "Mount read-only whenever you can"
     If a container only reads a path - config files, TLS certificates, static assets - add `readonly` to `--mount` or `:ro` to `-v`. A compromised or buggy process then cannot change those files, and you get an error instead of silent damage if the app tries.
@@ -134,7 +135,7 @@ A **bind mount** maps a file or directory on the host into the container. The co
 # Live-reload development: your editor changes the host files, the app sees them
 docker run -d --name dev-app \
   --mount type=bind,source="$(pwd)",target=/app \
-  -p 3000:3000 node:20 npm run dev
+  -w /app -p 3000:3000 node:20 npm run dev
 
 # A single config file, read-only
 docker run -d --name web \
@@ -178,7 +179,7 @@ docker run -d --name api \
   my-api-image
 
 # Short form, with fewer options
-docker run -d --name api --tmpfs /app/cache my-api-image
+docker run -d --name api-short --tmpfs /app/cache my-api-image
 ```
 
 `tmpfs-size` caps how much memory the mount can use. Without a cap, a runaway process can fill it until the host runs short of memory, so always set one in production. `tmpfs-mode` sets the permission bits of the mount point.
@@ -325,7 +326,7 @@ steps:
     narration: "Back up the volume into the current host directory. The volume is mounted read-only, so the backup container cannot change it by accident."
   - command: "ls -l notes.tar.gz"
     output: "-rw-r--r-- 1 root root 154 Mar  3 09:14 notes.tar.gz"
-    narration: "The archive is on the host. It is owned by root because the alpine container ran tar as root. The size and date will differ on your machine."
+    narration: "The archive is on the host. On Linux it is owned by root because the alpine container ran tar as root; on Docker Desktop it belongs to your own user. The size and date will differ on your machine."
   - command: "docker volume create notes-restored"
     output: "notes-restored"
     narration: "Create an empty volume to restore into. Restoring into a new volume leaves the original untouched until you are sure the restore worked."
@@ -349,6 +350,7 @@ Volumes and bind mounts bypass the container's writable layer. Everything else -
 Which backend you have depends on how Docker was installed:
 
 - **Docker Engine 29.0 and later, fresh install:** the [**containerd image store**](https://docs.docker.com/engine/storage/containerd/), which uses containerd snapshotters instead of a classic storage driver
+- **Docker Desktop 4.34 and later, fresh install:** also the containerd image store
 - **Upgraded from an older version:** the classic `overlay2` driver, until you switch to the containerd image store yourself
 - **Specialized setups:** `btrfs` or `zfs` when the host filesystem is one of those, `vfs` only for testing
 
@@ -357,6 +359,8 @@ Check yours with:
 ```bash
 docker info --format '{{ .Driver }}'
 ```
+
+The classic driver prints `overlay2`. The containerd image store prints the name of its snapshotter, which is usually `overlayfs`.
 
 You rarely need to change it. What you do need to remember is the practical rule it leads to: **write-heavy data does not belong in the writable layer.** Database files, upload directories, and build caches should be on a volume, where writes go straight to the host filesystem without copy-on-write overhead.
 
@@ -468,26 +472,26 @@ options:
 title: "Migrate an App's Data to a New Volume"
 difficulty: intermediate
 scenario: |
-  An app has been writing its data into a volume called `legacy-data`. You need to move that data to a new volume called `app-data` that carries a `keep` label so it survives cleanup, then prove the migration worked and that a prune leaves it alone.
+  An app has been writing its data into a volume called `legacy-data`. You need to move that data to a new volume called `app-data`, prove the migration worked, and then retire the old volume with a prune that cannot touch anything else on your machine.
 
-  1. Create `legacy-data` and use an `alpine` container to write two files into it: `users.csv` and `settings.json`
-  2. Create `app-data` with the label `keep`
+  1. Create `legacy-data` with the label `exercise=migrate` and use an `alpine` container to write two files into it: `users.csv` and `settings.json`
+  2. Create `app-data` with no labels
   3. Copy everything from `legacy-data` into `app-data` in a single `docker run`, without creating any archive file on the host, and with `legacy-data` mounted read-only
   4. List the contents of `app-data` to confirm both files arrived
-  5. Remove `legacy-data`, then run a prune of all unused volumes that skips anything labeled `keep`, and confirm `app-data` still exists
+  5. Remove `legacy-data` with a `docker volume prune` that is filtered to the `exercise=migrate` label, so no other volume on your machine is at risk, and confirm `app-data` still exists
 hints:
-  - "docker volume create --label keep app-data adds the label at creation time"
+  - "docker volume create --label exercise=migrate legacy-data adds the label at creation time"
   - "One container can mount two volumes at different paths, for example /from and /to"
   - "cp -a copies files while preserving ownership and timestamps. Use /from/. as the source so you copy the contents, not the directory"
-  - "docker volume prune -a --filter \"label!=keep\" removes unused volumes except labeled ones. Add -f to skip the confirmation prompt"
+  - "docker volume prune -a --filter label=exercise=migrate only considers volumes with that label. Add -f to skip the confirmation prompt"
 solution: |
   # 1. The old volume, with some data in it
-  docker volume create legacy-data
+  docker volume create --label exercise=migrate legacy-data
   docker run --rm --mount type=volume,source=legacy-data,target=/data alpine \
     sh -c 'echo "id,name" > /data/users.csv && echo "{\"theme\":\"dark\"}" > /data/settings.json'
 
-  # 2. The new volume, labeled so cleanup skips it
-  docker volume create --label keep app-data
+  # 2. The new volume, unlabeled
+  docker volume create app-data
 
   # 3. Copy volume to volume in one container, source mounted read-only
   docker run --rm \
@@ -498,11 +502,12 @@ solution: |
   # 4. Confirm the files arrived
   docker run --rm --mount type=volume,source=app-data,target=/data alpine ls -l /data
 
-  # 5. Retire the old volume and prune everything unlabeled
-  docker volume rm legacy-data
-  docker volume prune -a -f --filter "label!=keep"
-  docker volume ls --filter label=keep
-  # app-data is still listed
+  # 5. Retire the old volume with a prune scoped to the exercise label.
+  #    Without the filter, prune -a would remove every unused volume on
+  #    this machine, not just legacy-data.
+  docker volume prune -a -f --filter label=exercise=migrate
+  docker volume ls
+  # app-data is still listed; legacy-data is gone
 ```
 
 ---
