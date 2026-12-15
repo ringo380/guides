@@ -26,7 +26,7 @@ tags:
 
 Every container gets its own **network namespace**: a private set of interfaces, routes, and firewall rules. From inside the container, it looks like a separate machine with its own `eth0` and its own `localhost`.
 
-On a bridge network, Docker connects that namespace to the host with a **veth pair** - a virtual cable with one end inside the container and the other plugged into a virtual switch (the bridge) on the host. Containers on the same bridge exchange traffic directly. Traffic leaving for the internet is NATed behind the host's address, and traffic coming in only reaches a container if you published a port for it.
+On a bridge network, Docker connects that namespace to the host with a **veth pair** - a virtual cable with one end inside the container and the other plugged into a virtual switch (the bridge) on the host. Containers on the same bridge exchange traffic directly. Traffic leaving for the internet is NATed behind the host's address, and traffic coming in only reaches a container if you published a port for it (on Docker Engine 28.0.0 and later - see the version note under Port Publishing).
 
 ```mermaid
 flowchart LR
@@ -129,26 +129,26 @@ The default bridge works differently. Containers there get a copy of the host's 
 ```terminal
 scenario: "Compare name resolution on a user-defined network and the default bridge"
 steps:
-  - command: "docker network create app-net"
+  - command: "docker network create dns-demo"
     output: "7c1e0a9f4b2d8e6a5c3f1b0d9e8a7c6b5d4f3e2a1b0c9d8e7f6a5b4c3d2e1f0a"
     narration: "Docker prints the ID of the new network. With no driver specified, you get a bridge network."
-  - command: "docker run -d --name db --network app-net -e POSTGRES_PASSWORD=secret postgres:16"
+  - command: "docker run -d --name dns-db --network dns-demo -e POSTGRES_PASSWORD=secret postgres:16"
     output: "3f9b2c7d1e8a4f6b0c5d9e2a7b1c8d3f6e0a4b9c2d7e1f8a3b6c0d5e9f2a7b1c"
-    narration: "The database starts on app-net. No port is published, so nothing outside this network can reach it."
-  - command: "docker run --rm --network app-net alpine ping -c 1 db"
-    output: "PING db (172.18.0.2): 56 data bytes\n64 bytes from 172.18.0.2: seq=0 ttl=64 time=0.112 ms\n\n--- db ping statistics ---\n1 packets transmitted, 1 packets received, 0% packet loss\nround-trip min/avg/max = 0.112/0.112/0.112 ms"
-    narration: "A second container on the same network resolves the name 'db' to the database container's address. The exact address and timing will differ on your machine."
-  - command: "docker run --rm --network app-net alpine grep nameserver /etc/resolv.conf"
+    narration: "The database starts on dns-demo. No port is published, so nothing outside this network can reach it."
+  - command: "docker run --rm --network dns-demo alpine ping -c 1 dns-db"
+    output: "PING dns-db (172.18.0.2): 56 data bytes\n64 bytes from 172.18.0.2: seq=0 ttl=64 time=0.112 ms\n\n--- dns-db ping statistics ---\n1 packets transmitted, 1 packets received, 0% packet loss\nround-trip min/avg/max = 0.112/0.112/0.112 ms"
+    narration: "A second container on the same network resolves the name 'dns-db' to the database container's address. The exact address and timing will differ on your machine."
+  - command: "docker run --rm --network dns-demo alpine grep nameserver /etc/resolv.conf"
     output: "nameserver 127.0.0.11"
     narration: "This is the embedded DNS server. Every container on a user-defined network is pointed at it."
-  - command: "docker run --rm alpine ping -c 1 db"
-    output: "ping: bad address 'db'"
-    narration: "Without --network the container joins the default bridge. The name does not resolve, because the default bridge has no embedded DNS and this container is not on app-net anyway."
+  - command: "docker run --rm alpine ping -c 1 dns-db"
+    output: "ping: bad address 'dns-db'"
+    narration: "Without --network the container joins the default bridge. The name does not resolve, because the default bridge has no embedded DNS and this container is not on dns-demo anyway."
   - command: "docker run --rm alpine grep nameserver /etc/resolv.conf"
     output: "nameserver 192.168.1.1"
     narration: "On the default bridge the container inherits the host's resolver settings instead. You will see whatever DNS server your own host uses."
-  - command: "docker network inspect app-net --format '{{range .Containers}}{{.Name}} {{.IPv4Address}}{{\"\\n\"}}{{end}}'"
-    output: "db 172.18.0.2/16"
+  - command: "docker network inspect dns-demo --format '{{range .Containers}}{{.Name}} {{.IPv4Address}}{{\"\\n\"}}{{end}}'"
+    output: "dns-db 172.18.0.2/16"
     narration: "docker network inspect lists what is attached to a network. The --format flag trims the full JSON down to names and addresses."
 ```
 
@@ -186,7 +186,7 @@ docker port web
 With no address in the flag, Docker binds the port on every host interface, IPv4 and IPv6. On a server with a public address, `-p 5432:5432` puts your database on the internet.
 
 !!! warning "Docker's rules run ahead of ufw"
-    On Linux, Docker programs its own packet-filtering rules for published ports, and that traffic is forwarded before the rules your host firewall front end manages. A port blocked in `ufw` is still reachable if a container publishes it. Bind to `127.0.0.1` for anything that should stay local, and put custom filtering in the `DOCKER-USER` chain, which Docker leaves for you.
+    On Linux, Docker programs its own packet-filtering rules for published ports, and that traffic is forwarded before the rules your host firewall front end manages. A port blocked in `ufw` is still reachable if a container publishes it. Bind to `127.0.0.1` for anything that should stay local, and put custom filtering in the `DOCKER-USER` chain, which Docker leaves for you. That chain exists with the iptables backend, which is the default; Docker Engine 29 added an opt-in nftables backend that has no `DOCKER-USER` chain, so check the packet-filtering docs in Further Reading if you have switched.
 
 For services that only a reverse proxy or an SSH tunnel on the same host needs to reach, bind to loopback:
 
@@ -195,7 +195,7 @@ docker run -d --name db -p 127.0.0.1:5432:5432 \
   -e POSTGRES_PASSWORD=secret postgres:16
 ```
 
-One version note: on Docker Engine releases older than 28.0.0, a port published to `127.0.0.1` could still be reached by other machines on the same local network segment. If you rely on loopback binding on a shared network, check `docker version` and upgrade.
+One version note: on Docker Engine releases older than 28.0.0, a port published to `127.0.0.1` could still be reached by other machines on the same local network segment, and a machine with a route to the bridge subnet could reach a container's unpublished ports directly by its container IP. Since 28.0.0 Docker drops that direct-routed traffic by default. If you rely on loopback binding on a shared network, check `docker version` and upgrade.
 
 The better default is to publish as little as possible. A database that only your application container talks to needs no `-p` flag at all - put both on the same user-defined network and connect to `db:5432`.
 
@@ -211,7 +211,7 @@ docker run -d --name web --network host nginx:alpine
 
 There is no NAT and no port mapping, so `-p` flags have no effect in this mode and Docker discards them with a warning. You also lose the per-container port space: two host-network containers cannot both listen on port 80.
 
-Host networking is native on Docker Engine for Linux. On Docker Desktop it requires version 4.34 or later and has to be turned on under **Settings > Resources > Network**. Without that setting, Docker Desktop runs containers inside a virtual machine, so "the host" a host-network container sees is that VM rather than your Mac or Windows machine.
+Host networking is native on Docker Engine for Linux. On Docker Desktop it requires version 4.34 or later and has to be turned on under **Settings > Resources > Network**. Even then, containers still run inside Docker Desktop's virtual machine. The feature forwards TCP and UDP ports between the container and your Mac or Windows machine, but the container does not see the machine's real network interfaces, and tools that need them will not work as they do on Linux.
 
 `--network none` goes the other way and gives the container a loopback interface and nothing else:
 
@@ -244,7 +244,7 @@ services:
       - "host.docker.internal:host-gateway"
 ```
 
-The host service must also accept the connection. Something bound only to `127.0.0.1` on the host will refuse traffic arriving from the Docker bridge, so it needs to listen on the bridge gateway address or on all interfaces.
+The host service must also accept the connection. Something bound only to `127.0.0.1` on the host will refuse traffic arriving from the Docker bridge, so it needs to listen on the bridge gateway address or on all interfaces. On Linux, a host firewall that denies incoming traffic (such as `ufw` with its default policy) also blocks these connections until you allow traffic from the Docker bridge subnet.
 
 ---
 
@@ -399,7 +399,8 @@ docker run --rm -it --network container:api nicolaka/netshoot
 | `bad address` or `could not resolve host` | Containers are on different networks, or on the default bridge | `docker network inspect <network>` on both sides |
 | `connection refused` between containers | Server is listening on `127.0.0.1` in its own container, or the client is using the wrong port | `ss -ltn` in the server's namespace |
 | Works by container name but not through the published port | Server bound to loopback, or wrong container port in `-p` | `docker port <container>` |
-| `port is already allocated` on start | Another container or host process holds the host port | `docker ps`, then `ss -ltnp` on the host |
+| `port is already allocated` on start | Another container holds the host port | `docker ps` |
+| `address already in use` on start | A process on the host holds the port | `ss -ltnp` on the host |
 | Reachable from the host but not from other machines | Published to `127.0.0.1`, or blocked upstream of the host | `docker port <container>` |
 | No outbound internet from a container | Network is `--internal`, or its subnet overlaps a VPN or LAN range | `docker network inspect <network>` |
 
@@ -418,7 +419,7 @@ steps:
     output: "8000/tcp -> 0.0.0.0:8000\n8000/tcp -> [::]:8000"
     narration: "The mapping is correct, so the problem is not the -p flag. Next, look at what the process inside the container is listening on."
   - command: "docker run --rm --network container:api nicolaka/netshoot ss -ltn"
-    output: "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port\nLISTEN  0       128         127.0.0.1:8000       0.0.0.0:*"
+    output: "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\nLISTEN  0       2048        127.0.0.1:8000       0.0.0.0:*"
     narration: "netshoot joins the api container's network namespace and lists its listening sockets. The server is bound to 127.0.0.1, which only accepts connections from inside the container itself."
   - command: "docker rm -f api"
     output: "api"
@@ -428,7 +429,7 @@ steps:
     narration: "Start it again with the server told to listen on all interfaces. The flag shown is for uvicorn; other servers have an equivalent bind or host setting."
   - command: "curl http://localhost:8000/health"
     output: "{\"status\":\"ok\"}"
-    narration: "The request now reaches the application. Binding to 0.0.0.0 inside a container is safe - what is reachable from outside is still controlled by which ports you publish."
+    narration: "The request now reaches the application. Binding to 0.0.0.0 inside a container is the normal setting - on Docker Engine 28.0.0 and later, what is reachable from outside is still controlled by which ports you publish."
 ```
 
 For a starting point on new networks, this builder covers the options you will reach for most often:
@@ -519,7 +520,7 @@ options:
 title: "Put a Database Behind an Internal Network"
 difficulty: intermediate
 scenario: |
-  You are deploying a small stack by hand with the Docker CLI. The web server must be reachable from the host only, and the database must be reachable from the web server and from nothing else.
+  You are deploying a small stack by hand with the Docker CLI. The web server must be reachable from the host only, and the database must be reachable only from containers on its own internal network - not from the host and not from containers on the web server's public-facing network.
 
   1. Create a network named `edge` and an internal network named `data`
   2. Run `postgres:16` as a container named `db` on `data` only, with no published ports
