@@ -321,7 +321,7 @@ Containers are ephemeral - when you remove one, its filesystem is gone. **Volume
 ```bash
 # Create and use a named volume
 docker volume create pgdata
-docker run -d --name db -v pgdata:/var/lib/postgresql/data postgres:16
+docker run -d --name db -e POSTGRES_PASSWORD=secret -v pgdata:/var/lib/postgresql/data postgres:16
 
 # Bind mount for development
 docker run -d --name dev-app -v $(pwd):/app -p 3000:3000 node:20
@@ -329,7 +329,7 @@ docker run -d --name dev-app -v $(pwd):/app -p 3000:3000 node:20
 # List volumes
 docker volume ls
 
-# Remove unused volumes
+# Remove unused anonymous volumes (add -a to include named volumes)
 docker volume prune
 ```
 

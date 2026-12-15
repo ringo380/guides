@@ -79,6 +79,7 @@ body:
         - "Docker: Compose"
         - "Docker: Dockerfile Best Practices"
         - "Docker: Networking"
+        - "Docker: Volumes and Storage"
         - "Perl: Introduction"
         - "Perl: Scalars, Strings, and Numbers"
         - "Perl: Arrays, Hashes, and Lists"
