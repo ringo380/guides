@@ -218,6 +218,7 @@ nav:
       - Index: Security/README.md
       - TLS/SSL Fundamentals: Security/tls-ssl-fundamentals.md
       - Certificate Management: Security/certificate-management.md
+      - SSH Hardening: Security/ssh-hardening.md
   - Docker:
       - Index: Docker/README.md
       - Fundamentals: Docker/fundamentals.md

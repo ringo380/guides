@@ -497,4 +497,4 @@ options:
 
 ---
 
-**Previous:** [TLS/SSL Fundamentals](tls-ssl-fundamentals.md) | [Back to Index](README.md)
+**Previous:** [TLS/SSL Fundamentals](tls-ssl-fundamentals.md) | **Next:** [SSH Hardening and Key Management](ssh-hardening.md) | [Back to Index](README.md)

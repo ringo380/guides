@@ -1,5 +1,5 @@
 ---
-description: "Guides on TLS, certificates, and PKI for system administrators, covering how encryption works and how to manage certificates without outages."
+description: "Guides on TLS, certificates, and PKI for system administrators, covering how encryption works, how to manage certificates without outages, and how to harden SSH."
 ---
 # Security and TLS/SSL
 
@@ -30,6 +30,18 @@ This section covers essential security practices for system administrators, focu
 <span class="meta-time">35 min</span>
 </div>
 <p class="topic-card__description">Obtaining and renewing certificates with Let's Encrypt and Certbot, building internal CAs, and troubleshooting failures.</p>
+</div>
+<span class="topic-card__check" aria-hidden="true">&#10003;</span>
+</a>
+<a class="topic-card" href="ssh-hardening/" data-guide="ssh-hardening" data-topic="Security">
+<span class="topic-card__number">3</span>
+<div class="topic-card__body">
+<div class="topic-card__title">SSH Hardening and Key Management</div>
+<div class="topic-card__meta">
+<span class="meta-difficulty meta-difficulty--advanced">Advanced</span>
+<span class="meta-time">45 min</span>
+</div>
+<p class="topic-card__description">Config precedence, fail2ban and PerSourcePenalties, FIDO2 and TOTP second factors, algorithm policy, key revocation, and audit logging.</p>
 </div>
 <span class="topic-card__check" aria-hidden="true">&#10003;</span>
 </a>

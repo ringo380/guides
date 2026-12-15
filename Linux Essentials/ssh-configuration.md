@@ -410,7 +410,9 @@ PermitUserEnvironment no
 Banner /etc/ssh/banner
 ```
 
-After editing, validate the config and restart:
+On Debian, Ubuntu, Fedora, and RHEL, the main file includes `/etc/ssh/sshd_config.d/*.conf` near the top, and sshd keeps the first value it reads for most settings. A drop-in there, such as the `50-cloud-init.conf` many cloud images ship, silently beats your edits to the main file. [SSH Hardening](../Security/ssh-hardening.md) explains the precedence rules and how to work with them.
+
+After editing, validate the config and reload:
 
 ```bash
 # Check the config for syntax errors (does not start the daemon)
@@ -419,8 +421,9 @@ sudo sshd -t
 # Or print the effective configuration after parsing
 sudo sshd -T
 
-# Restart sshd to apply changes
-sudo systemctl restart sshd
+# Reload to apply changes (existing sessions stay connected).
+# The unit is ssh on Debian and Ubuntu, sshd on Fedora and RHEL.
+sudo systemctl reload ssh
 ```
 
 !!! danger "Test before disconnecting"

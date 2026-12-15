@@ -75,6 +75,7 @@ body:
         - "Nginx: Reverse Proxy and Load Balancing"
         - "Security: TLS/SSL Fundamentals"
         - "Security: Certificate Management"
+        - "Security: SSH Hardening"
         - "Docker: Fundamentals"
         - "Docker: Compose"
         - "Docker: Dockerfile Best Practices"
