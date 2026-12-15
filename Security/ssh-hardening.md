@@ -189,7 +189,7 @@ Even with passwords off, scanners keep trying. Each attempt costs CPU, fills log
 
 ### PerSourcePenalties
 
-OpenSSH 9.8 added **PerSourcePenalties**, which is on by default. When a client fails to authenticate, crashes the session, or disconnects before authenticating, sshd records a penalty against its address. Once penalties pass a threshold, sshd refuses new connections from that address, and from the rest of its network block, for a while. Repeat offenses lengthen the block up to a maximum.
+OpenSSH 9.8 added **PerSourcePenalties**, which is on by default. When a client fails to authenticate, crashes the session, or disconnects before authenticating, sshd records a penalty against its address. Once penalties pass a threshold, sshd refuses new connections from that address for a while (or from a wider network block, if you set `PerSourceNetBlockSize`). Repeat offenses lengthen the block up to a maximum.
 
 You get this protection for free on 9.8 and later. The settings you are most likely to touch are an exemption list for your own monitoring or jump hosts, and the network block size:
 
@@ -241,7 +241,7 @@ steps:
     output: ""
     narration: "Start fail2ban now and on every boot. If the service was not enabled yet, systemctl also prints a line about the symlink it created."
   - command: "sudo fail2ban-client status sshd"
-    output: "Status for the jail: sshd\n|- Filter\n|  |- Currently failed: 3\n|  |- Total failed:     212\n|  `- Journal matches:  _SYSTEMD_UNIT=ssh.service + _COMM=sshd\n`- Actions\n   |- Currently banned: 2\n   |- Total banned:     19\n   `- Banned IP list:   203.0.113.45 198.51.100.200"
+    output: "Status for the jail: sshd\n|- Filter\n|  |- Currently failed: 3\n|  |- Total failed:     212\n|  `- Journal matches:  _SYSTEMD_UNIT=sshd.service + _COMM=sshd + _COMM=sshd-session\n`- Actions\n   |- Currently banned: 2\n   |- Total banned:     19\n   `- Banned IP list:   203.0.113.45 198.51.100.200"
     narration: "The jail is reading the journal and has two addresses banned right now. Your counts and addresses will differ."
   - command: "sudo journalctl -u ssh -u sshd --since '1 hour ago' | grep -c 'Invalid user'"
     output: "164"
@@ -253,6 +253,8 @@ steps:
     output: "These IP addresses/networks are ignored:\n|- 127.0.0.0/8\n|- ::1\n`- 192.0.2.10"
     narration: "Confirm your management addresses are on the ignore list, so a busy day of deployments never locks out the hosts you depend on."
 ```
+
+On OpenSSH 9.8 and later, authentication messages are logged by a separate `sshd-session` process. A fail2ban release whose sshd filter predates that change starts without error but never matches anything. Confirm the jail is really seeing failures: `Total failed` should rise after a deliberate failed login, or run `sudo fail2ban-regex systemd-journal sshd` to test the filter against the journal.
 
 PerSourcePenalties and fail2ban work well together. PerSourcePenalties reacts instantly inside sshd and needs no setup, while fail2ban gives you longer, configurable bans enforced by the firewall.
 
@@ -301,7 +303,7 @@ Putting `publickey` first means sshd never asks for a code until the client has 
 | | FIDO2 key | TOTP code |
 |-|-----------|-----------|
 | Stolen key file alone | Useless without the token | Useless without the phone |
-| Phishing resistance | Strong - the token signs for this server only | Weak - a code can be relayed |
+| Phishing resistance | Strong - needs a physical touch, and the signature is bound to the SSH session so it cannot be relayed | Weak - a code typed into a fake prompt can be relayed |
 | Works with automation | No, a human must touch it | No, a human must type it |
 | Server setup | Install the public key | PAM module, sshd changes, per-user enrollment |
 
@@ -505,7 +507,7 @@ question: "Which AuthenticationMethods value requires both a public key and a on
 type: multiple-choice
 options:
   - text: "publickey keyboard-interactive"
-    feedback: "A space separates alternatives. This accepts either a key or a code on its own, which is weaker than either rule alone."
+    feedback: "A space separates alternatives. This accepts either a key or a code on its own, which is weaker than requiring both."
   - text: "keyboard-interactive,publickey"
     feedback: "This requires both, but asks for the code first, so anyone who connects is shown the code prompt before proving they hold a key."
   - text: "publickey,keyboard-interactive"
@@ -523,19 +525,21 @@ difficulty: advanced
 scenario: |
   A Debian or Ubuntu server already uses the hardening drop-in from this guide, `/etc/ssh/sshd_config.d/10-hardening.conf`, with key-only logins for members of `ssh-users`. Members of the `admins` group must now also enter a code from an authenticator app. Everyone else, including automation accounts, must keep logging in with a key alone.
 
-  1. Install the PAM module and enroll an administrator account in TOTP
+  1. Install the PAM module and enroll every member of `admins` in TOTP
   2. Configure PAM for sshd so the code is the only thing it asks for (no password prompt)
   3. Enable keyboard-interactive authentication so that the setting actually takes effect
   4. Require a key followed by a code for the `admins` group only
   5. Prove with `sshd -T -C` that an administrator needs both and a normal user needs only a key, before reloading sshd
 hints:
   - "The Debian and Ubuntu package is libpam-google-authenticator. Each administrator runs google-authenticator once as themselves to create ~/.google_authenticator"
+  - "Without the nullok option, an administrator who has not enrolled yet cannot log in at all once the change is live. Enroll everyone first, or add nullok during the rollout and remove it when everyone is done"
   - "In /etc/pam.d/sshd, the line @include common-auth is what asks for a Unix password. Comment it out and add the pam_google_authenticator.so line"
   - "10-hardening.conf already sets KbdInteractiveAuthentication no, and sshd keeps the first value it reads. A new drop-in named 20-something.conf would lose to it"
   - "Put the Match block at the very end of the main /etc/ssh/sshd_config, after all global settings, so it cannot swallow lines that follow it"
   - "sshd -T -C user=NAME,host=test,addr=192.0.2.50 prints the configuration a connection from that user would get"
 solution: |
-  # 1. Install the module, then enroll each administrator (run as that user)
+  # 1. Install the module, then enroll EVERY member of admins (run as each user).
+  #    Anyone in admins without ~/.google_authenticator is locked out after the reload.
   sudo apt install libpam-google-authenticator
   google-authenticator -t -d -f -r 3 -R 30 -w 3
   # -t time-based codes, -d no code reuse, -f write the file without asking,
