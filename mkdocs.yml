@@ -223,6 +223,7 @@ nav:
       - Fundamentals: Docker/fundamentals.md
       - Compose: Docker/compose.md
       - Dockerfile Best Practices: Docker/dockerfile-best-practices.md
+      - Networking: Docker/networking.md
   - Dev Zero:
       - Perl:
           - Index: Dev Zero/Perl/README.md
