@@ -128,6 +128,50 @@ docker run -d --name my-db \
 - `-p HOST:CONTAINER`: Maps a host port to a container port.
 - `-e KEY=VALUE`: Sets an environment variable inside the container.
 
+Use this builder to put those flags together. Options appear in the order Docker expects, with the image name last:
+
+```command-builder
+description: Build a docker run command from the most common flags
+base: "docker run"
+options:
+  - flag: ""
+    type: select
+    label: "Mode"
+    explanation: "-d runs the container in the background. -it --rm gives you an interactive shell and deletes the container when you exit."
+    choices:
+      - ["-d", "Detached (background service)"]
+      - ["-it --rm", "Interactive, removed on exit"]
+      - ["--rm", "Run once in the foreground, removed on exit"]
+  - flag: "--name"
+    type: text
+    label: "Container name"
+    placeholder: "my-web"
+    explanation: "A readable name to use with docker logs, exec, stop, and rm"
+  - flag: "-p"
+    type: text
+    label: "Port mapping (HOST:CONTAINER)"
+    placeholder: "8080:80"
+    explanation: "Publishes a container port on the host. Leave empty if nothing outside needs to reach the container."
+  - flag: "-e"
+    type: text
+    label: "Environment variable"
+    placeholder: "POSTGRES_PASSWORD=secret"
+    explanation: "Sets a variable inside the container, as KEY=VALUE"
+  - flag: ""
+    type: select
+    label: "Restart policy"
+    explanation: "What Docker does when the container stops. unless-stopped restarts it after crashes and reboots, but not after you stop it yourself."
+    choices:
+      - ["", "(none)"]
+      - ["--restart unless-stopped", "Restart unless stopped manually"]
+      - ["--restart on-failure", "Restart only after a non-zero exit"]
+  - flag: ""
+    type: text
+    label: "Image"
+    placeholder: "nginx:alpine"
+    explanation: "The image to run. Docker pulls it first if it is not already on this machine."
+```
+
 ### Inspecting Running Containers
 
 ```bash
