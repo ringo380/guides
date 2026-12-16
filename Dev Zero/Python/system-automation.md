@@ -14,7 +14,7 @@ tags:
 ---
 # System Automation with Python
 
-**Version:** 0.2
+**Version:** 0.3
 **Year:** 2026
 
 ---
@@ -248,7 +248,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 logger.info("Service check started")
-logger.warning("Disk usage at 85%%")
+logger.warning("Disk usage at %d%%", 85)
 logger.error("Connection to db01 failed")
 logger.critical("All backend servers unreachable")
 ```

@@ -14,7 +14,7 @@ tags:
 ---
 # Data Structures and Logic (Python)
 
-**Version:** 0.2
+**Version:** 0.3
 **Year:** 2026
 
 ---
@@ -404,8 +404,8 @@ except (json.JSONDecodeError, KeyError) as e:
     print(f"Invalid data: {e}")
 
 # finally runs no matter what (cleanup)
+conn = connect_to_db()   # acquire before try, so finally always has a conn to close
 try:
-    conn = connect_to_db()
     result = conn.execute(query)
 finally:
     conn.close()

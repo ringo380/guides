@@ -97,4 +97,16 @@ Python is the "second best language for everything." While it may not be the fas
 </div>
 <span class="topic-card__check" aria-hidden="true">&#10003;</span>
 </a>
+<a class="topic-card" href="error-handling-and-debugging/" data-guide="error-handling-and-debugging" data-topic="Dev Zero/Python">
+<span class="topic-card__number">8</span>
+<div class="topic-card__body">
+<div class="topic-card__title">Error Handling and Debugging</div>
+<div class="topic-card__meta">
+<span class="meta-difficulty meta-difficulty--intermediate">Intermediate</span>
+<span class="meta-time">45 min</span>
+</div>
+<p class="topic-card__description">The exception hierarchy, chaining, custom exceptions, reading tracebacks, and debugging with pdb.</p>
+</div>
+<span class="topic-card__check" aria-hidden="true">&#10003;</span>
+</a>
 </div>
