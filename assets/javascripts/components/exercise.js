@@ -38,19 +38,40 @@
       .replace(/>/g, "&gt;");
 
     // Fenced code blocks: ```lang\n...\n```
+    // Pull them out into placeholders first, so the inline rules below
+    // (backticks, **bold**, blank-line paragraphs, <br>) never touch code.
+    const blocks = [];
     html = html.replace(/```(\w*)\n([\s\S]*?)```/g, function (_, lang, code) {
-      return '<pre><code class="language-' + (lang || "text") + '">' + code.trim() + "</code></pre>";
+      blocks.push(
+        '<pre><code class="language-' + (lang || "text") + '">' +
+          code.replace(/^\n+|\s+$/g, "") +
+          "</code></pre>"
+      );
+      return "\u0000" + (blocks.length - 1) + "\u0000";
     });
 
     // Inline code
     html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
     // Bold
     html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-    // Line breaks (double newline = paragraph)
-    html = html.replace(/\n\n/g, "</p><p>");
-    html = "<p>" + html + "</p>";
-    // Single newlines within paragraphs
-    html = html.replace(/\n/g, "<br>");
+
+    // Paragraphs on blank lines; single newlines become <br>. A paragraph
+    // that is only a code block is emitted bare, since <pre> cannot sit in <p>.
+    html = html
+      .split(/\n{2,}/)
+      .map(function (para) {
+        const trimmed = para.trim();
+        if (!trimmed) return "";
+        const only = /^\u0000(\d+)\u0000$/.exec(trimmed);
+        if (only) return blocks[Number(only[1])];
+        return "<p>" + trimmed.replace(/\n/g, "<br>") + "</p>";
+      })
+      .join("");
+
+    // Code blocks that shared a paragraph with text
+    html = html.replace(/\u0000(\d+)\u0000/g, function (_, i) {
+      return blocks[Number(i)];
+    });
 
     return html;
   }

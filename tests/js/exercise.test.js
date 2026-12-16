@@ -119,4 +119,53 @@ describe("Exercise Component", () => {
     window.RunbookComponents.exercise(container, EXERCISE_CONFIG);
     expect(container.getAttribute("role")).toBe("region");
   });
+
+  describe("code blocks in scenario and solution", () => {
+    function renderSolution(solution) {
+      window.RunbookComponents.exercise(container, { ...EXERCISE_CONFIG, solution });
+      return container.querySelector(".exercise-solution-content");
+    }
+
+    it("keeps ** inside a code block literal instead of bolding it", () => {
+      const sol = renderSolution("```text\npassword=hunt**********\nbranches: ['**']\n```");
+      const code = sol.querySelector("pre code");
+      expect(code.textContent).toBe("password=hunt**********\nbranches: ['**']");
+      expect(sol.querySelector("strong")).toBeNull();
+    });
+
+    it("keeps backticks inside a code block literal", () => {
+      const sol = renderSolution("```bash\nfiles=`ls`\necho $files\n```");
+      const code = sol.querySelector("pre code");
+      expect(code.textContent).toBe("files=`ls`\necho $files");
+      expect(code.querySelector("code")).toBeNull();
+    });
+
+    it("keeps blank lines inside a code block as one block", () => {
+      const sol = renderSolution("```python\nimport re\n\n\ndef f():\n    return 1\n```");
+      const blocks = sol.querySelectorAll("pre");
+      expect(blocks.length).toBe(1);
+      expect(blocks[0].querySelector("p")).toBeNull();
+      expect(blocks[0].textContent).toBe("import re\n\n\ndef f():\n    return 1");
+    });
+
+    it("does not nest a code block inside a paragraph", () => {
+      const sol = renderSolution("Run this:\n\n```bash\necho hi\n```\n\nThen **check** `out`.");
+      const pre = sol.querySelector("pre");
+      expect(pre.parentElement.tagName).not.toBe("P");
+      expect(sol.querySelector("strong").textContent).toBe("check");
+      expect(sol.querySelectorAll("p > code")[0].textContent).toBe("out");
+    });
+
+    it("still renders inline markup and line breaks outside code blocks", () => {
+      window.RunbookComponents.exercise(container, {
+        ...EXERCISE_CONFIG,
+        scenario: "Use **grep** with `-E`.\nSecond line.\n\nNew paragraph.",
+      });
+      const scenario = container.querySelector(".exercise-scenario");
+      expect(scenario.querySelectorAll("p").length).toBe(2);
+      expect(scenario.querySelector("strong").textContent).toBe("grep");
+      expect(scenario.querySelector("p code").textContent).toBe("-E");
+      expect(scenario.querySelector("br")).toBeTruthy();
+    });
+  });
 });
