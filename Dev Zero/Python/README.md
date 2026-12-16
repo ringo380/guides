@@ -109,4 +109,16 @@ Python is the "second best language for everything." While it may not be the fas
 </div>
 <span class="topic-card__check" aria-hidden="true">&#10003;</span>
 </a>
+<a class="topic-card" href="regular-expressions/" data-guide="regular-expressions" data-topic="Dev Zero/Python">
+<span class="topic-card__number">9</span>
+<div class="topic-card__body">
+<div class="topic-card__title">Regular Expressions</div>
+<div class="topic-card__meta">
+<span class="meta-difficulty meta-difficulty--intermediate">Intermediate</span>
+<span class="meta-time">40 min</span>
+</div>
+<p class="topic-card__description">The re module: search vs match, groups, substitution, flags, and parsing real logs.</p>
+</div>
+<span class="topic-card__check" aria-hidden="true">&#10003;</span>
+</a>
 </div>
