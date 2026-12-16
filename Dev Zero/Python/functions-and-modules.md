@@ -1215,4 +1215,4 @@ solution: |
 
 ---
 
-**Previous:** [Object-Oriented Programming](object-oriented-programming.md) | [Back to Index](README.md)
+**Previous:** [Object-Oriented Programming](object-oriented-programming.md) | **Next:** [Error Handling and Debugging](error-handling-and-debugging.md) | [Back to Index](README.md)

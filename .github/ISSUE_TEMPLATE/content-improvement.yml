@@ -103,6 +103,7 @@ body:
         - "Python: Testing and Tooling"
         - "Python: Object-Oriented Programming"
         - "Python: Functions and Modules"
+        - "Python: Error Handling and Debugging"
         - "Python: Developer Roadmap"
     validations:
       required: true
