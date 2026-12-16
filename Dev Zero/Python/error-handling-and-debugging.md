@@ -1047,4 +1047,4 @@ solution: |
 
 ---
 
-**Previous:** [Functions and Modules](functions-and-modules.md) | [Back to Index](README.md)
+**Previous:** [Functions and Modules](functions-and-modules.md) | **Next:** [Regular Expressions](regular-expressions.md) | [Back to Index](README.md)
