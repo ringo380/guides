@@ -70,7 +70,7 @@
     },
     "Dev Zero/Python": {
       prefix: "Dev Zero/Python/",
-      guides: ["python_dev0_introduction", "data-structures-and-logic", "files-and-apis", "system-automation", "testing-and-tooling", "object-oriented-programming", "functions-and-modules", "error-handling-and-debugging", "regular-expressions"],
+      guides: ["python_dev0_introduction", "data-structures-and-logic", "files-and-apis", "system-automation", "testing-and-tooling", "object-oriented-programming", "functions-and-modules", "error-handling-and-debugging", "regular-expressions", "networking-and-http"],
     },
     Databases: {
       prefix: "Databases/",

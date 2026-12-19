@@ -121,4 +121,16 @@ Python is the "second best language for everything." While it may not be the fas
 </div>
 <span class="topic-card__check" aria-hidden="true">&#10003;</span>
 </a>
+<a class="topic-card" href="networking-and-http/" data-guide="networking-and-http" data-topic="Dev Zero/Python">
+<span class="topic-card__number">10</span>
+<div class="topic-card__body">
+<div class="topic-card__title">Networking and HTTP</div>
+<div class="topic-card__meta">
+<span class="meta-difficulty meta-difficulty--intermediate">Intermediate</span>
+<span class="meta-time">55 min</span>
+</div>
+<p class="topic-card__description">Sockets, retries, httpx, concurrent requests with asyncio, an API CLI, and signed webhooks.</p>
+</div>
+<span class="topic-card__check" aria-hidden="true">&#10003;</span>
+</a>
 </div>
