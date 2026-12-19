@@ -105,6 +105,7 @@ body:
         - "Python: Functions and Modules"
         - "Python: Error Handling and Debugging"
         - "Python: Regular Expressions"
+        - "Python: Networking and HTTP"
         - "Python: Developer Roadmap"
     validations:
       required: true
