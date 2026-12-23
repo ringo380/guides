@@ -14,7 +14,7 @@ tags:
 ---
 # Introduction to Python for Sysadmins
 
-**Version:** 0.2
+**Version:** 0.3
 **Year:** 2026
 
 ---
@@ -117,6 +117,38 @@ steps:
   - command: "deactivate"
     output: "$"
     narration: "Exit the virtual environment and return to your system Python. The packages you installed are still inside the venv directory but are no longer on your PATH."
+```
+
+Use the builder below to try the less common `venv` options. Whatever you choose, the directory name goes last.
+
+```command-builder
+base: python3 -m venv
+description: Build a command that creates a virtual environment
+options:
+  - flag: ""
+    type: select
+    label: "System packages"
+    explanation: "--system-site-packages lets the environment import packages installed by the operating system. Anything you install with pip still goes into the environment only."
+    choices:
+      - ["", "Isolated (the default)"]
+      - ["--system-site-packages", "Can also see system packages"]
+  - flag: ""
+    type: select
+    label: "pip version"
+    explanation: "--upgrade-deps downloads the latest pip from PyPI while creating the environment, so it needs network access. Python 3.9+."
+    choices:
+      - ["", "The pip bundled with Python (the default)"]
+      - ["--upgrade-deps", "Upgrade pip to the latest release"]
+  - flag: "--prompt"
+    type: text
+    label: "Prompt name (optional)"
+    placeholder: "disk-report"
+    explanation: "The name shown in your shell prompt while the environment is active. Without it you see the directory name, which is not much help when every project uses venv."
+  - flag: ""
+    type: text
+    label: "Directory"
+    placeholder: "venv"
+    explanation: "Where to create the environment. This is required. Common choices are venv and .venv inside the project folder."
 ```
 
 !!! warning "System Python vs user Python"
