@@ -467,6 +467,57 @@ annotations:
     text: "Health check endpoint for load balancers. access_log off prevents it from flooding logs with noise."
 ```
 
+### Checking the Result
+
+`nginx -t` only tells you that the configuration is valid. To see what clients actually receive, request a page and read the response headers. This builder sends a normal GET, discards the body, and prints the headers:
+
+```command-builder
+base: "curl -sS -o /dev/null -D -"
+description: "Build a curl command to check redirects, security headers, compression, and TLS on your site."
+options:
+  - flag: "--resolve"
+    type: text
+    label: "Send the request to this server"
+    placeholder: "example.com:443:127.0.0.1"
+    explanation: "Uses the address you give instead of DNS, so you can test before DNS points at the server. The hostname and port must match the URL, or curl ignores this and uses DNS. Unlike overriding the Host header, it also sends the right name in the TLS handshake."
+  - flag: ""
+    type: select
+    label: "Redirects"
+    explanation: "-L follows redirects and prints the headers from every step. Leave it off to look at the 301 itself. If you also use --resolve, a redirect from http to https needs one --resolve entry for port 80 and another for port 443."
+    choices:
+      - ["", "Show the first response only"]
+      - ["-L", "Follow redirects"]
+  - flag: ""
+    type: select
+    label: "Compression"
+    explanation: "Tells the server you accept gzip. If compression is working, the response has a Content-Encoding: gzip header."
+    choices:
+      - ["", "Do not ask for compression"]
+      - ["-H 'Accept-Encoding: gzip'", "Ask for gzip"]
+  - flag: ""
+    type: select
+    label: "TLS version"
+    explanation: "Forces one TLS version so you can confirm that ssl_protocols allows it. Only applies to https URLs."
+    choices:
+      - ["", "Negotiate (the default)"]
+      - ["--tlsv1.3", "TLS 1.3 only"]
+      - ["--tlsv1.2 --tls-max 1.2", "TLS 1.2 only"]
+  - flag: ""
+    type: select
+    label: "Certificate check"
+    explanation: "-k accepts any certificate. Use it only for a self-signed certificate on a test server, because it also hides real certificate problems."
+    choices:
+      - ["", "Verify the certificate (the default)"]
+      - ["-k", "Skip verification"]
+  - flag: ""
+    type: text
+    label: "URL"
+    placeholder: "https://example.com/"
+    explanation: "The page to request. Try one URL from each location block, because each can return different headers."
+```
+
+Check a `/static/` URL as well as the home page. That location sets its own `add_header`, so it does not inherit the security headers from the `server` block. [Nginx Fundamentals](fundamentals.md) explains the rule. To keep those headers on static files, repeat them inside the location.
+
 ---
 
 ```terminal

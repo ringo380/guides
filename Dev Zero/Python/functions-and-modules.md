@@ -16,7 +16,7 @@ tags:
 ---
 # Functions and Modules
 
-**Version:** 0.1
+**Version:** 0.2
 **Year:** 2026
 
 ---
@@ -991,6 +991,51 @@ requests==2.31.0 \
 ```bash
 pip install -e .          # Install current project in editable mode
 pip install -e ./mylib    # Install a local dependency in editable mode
+```
+
+Build an install command from these pieces:
+
+```command-builder
+base: pip install
+description: Build a pip install command for requirements files, constraints, and local projects
+options:
+  - flag: ""
+    type: select
+    label: "Requirements file"
+    explanation: "-r installs everything listed in the file. With --require-hashes, every package must be pinned with == and have a hash, including dependencies of your dependencies, or pip stops with an error."
+    choices:
+      - ["", "None"]
+      - ["-r requirements.txt", "Install from requirements.txt"]
+      - ["--require-hashes -r requirements.txt", "Install from requirements.txt and check hashes"]
+  - flag: "-c"
+    type: text
+    label: "Constraints file"
+    placeholder: "constraints.txt"
+    explanation: "Limits which versions pip may choose. It installs nothing by itself, so you still need a requirements file, a local project, or a package name."
+  - flag: "-e"
+    type: text
+    label: "Local project (editable)"
+    placeholder: "."
+    explanation: "Links a local project into the environment so your edits take effect without reinstalling. Do not combine it with the hash-checking choice: pip cannot hash an editable directory and refuses to install it."
+  - flag: ""
+    type: select
+    label: "Already installed packages"
+    explanation: "Without --upgrade, pip keeps an installed version that already satisfies the request. With it, pip moves the packages you name to the newest allowed version."
+    choices:
+      - ["", "Keep if they satisfy the request (the default)"]
+      - ["--upgrade", "Upgrade to the newest allowed version"]
+  - flag: ""
+    type: select
+    label: "Preview"
+    explanation: "--dry-run resolves versions and reports what would be installed without changing the environment. It needs pip 22.2 or newer."
+    choices:
+      - ["", "Install for real"]
+      - ["--dry-run", "Only show what would be installed"]
+  - flag: ""
+    type: text
+    label: "Package names"
+    placeholder: "'requests>=2.31'"
+    explanation: "One or more packages, separated by spaces. Quote any version specifier that contains > or <, or the shell treats it as a file redirect."
 ```
 
 ### pip-tools: Compiled Requirements

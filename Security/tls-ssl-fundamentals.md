@@ -217,6 +217,59 @@ annotations:
     text: "The output of s_client (the PEM-encoded certificate) is piped to openssl x509 for parsing. -noout suppresses the raw PEM dump. -subject, -issuer, -dates, and -ext subjectAltName extract the key fields: who the cert belongs to, who signed it, when it expires, and which domains it covers."
 ```
 
+The same command works for mail servers and databases once you add the right `-starttls` option. Build one for the service you need to check:
+
+```command-builder
+base: openssl s_client
+description: Build an openssl s_client command to test a TLS service
+options:
+  - flag: "-connect"
+    type: text
+    label: "Host and port"
+    placeholder: "example.com:443"
+    explanation: "The server to test. You can use an IP address here to check one machine behind a load balancer."
+  - flag: "-servername"
+    type: text
+    label: "Server name (SNI)"
+    placeholder: "example.com"
+    explanation: "The hostname to ask for in the handshake. Always set it when you connect by IP address, or you may get the server's default certificate."
+  - flag: ""
+    type: select
+    label: "STARTTLS"
+    explanation: "Some services start in plain text and switch to TLS on the same port. Pick the protocol and set the matching port above."
+    choices:
+      - ["", "None (HTTPS and other direct TLS ports)"]
+      - ["-starttls smtp", "SMTP (port 25 or 587)"]
+      - ["-starttls imap", "IMAP (port 143)"]
+      - ["-starttls ldap", "LDAP (port 389)"]
+      - ["-starttls postgres", "PostgreSQL (port 5432)"]
+      - ["-starttls mysql", "MySQL (port 3306)"]
+  - flag: ""
+    type: select
+    label: "TLS version"
+    explanation: "Offers only this version. If the server does not support it, the handshake fails."
+    choices:
+      - ["", "Negotiate (the default)"]
+      - ["-tls1_3", "TLS 1.3 only"]
+      - ["-tls1_2", "TLS 1.2 only"]
+  - flag: ""
+    type: select
+    label: "Trust check"
+    explanation: "By default s_client reports a verification problem but connects anyway. -verify_return_error makes it stop instead, which is what a real client would do."
+    choices:
+      - ["", "Report problems and continue (the default)"]
+      - ["-verify_return_error", "Stop if the chain is not trusted"]
+  - flag: ""
+    type: select
+    label: "Output"
+    explanation: "</dev/null ends the session after the handshake. If you leave this unselected, s_client stays connected and waits for you to type."
+    choices:
+      - ["</dev/null", "Full handshake details"]
+      - ["-showcerts </dev/null", "Every certificate the server sends"]
+      - ["</dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates", "Subject, issuer, and dates only"]
+      - ["</dev/null 2>/dev/null | openssl x509 -noout -ext subjectAltName", "Covered hostnames only"]
+```
+
 ### Common Certificate Formats
 
 | Format | Extensions | Encoding | Common Use |
