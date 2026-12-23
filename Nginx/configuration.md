@@ -103,8 +103,8 @@ Nginx evaluates locations in this order: exact matches first, then prefix matche
 ```nginx
 # Exact match for health checks (fastest - no further searching)
 location = /health {
+    default_type text/plain;
     return 200 "ok";
-    add_header Content-Type text/plain;
 }
 
 # All static files - ^~ prevents regex locations from overriding
@@ -271,6 +271,8 @@ add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style
 add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
 ```
 
+A `location` that has any `add_header` of its own inherits none of these. Repeat the security headers inside that location, or they disappear from its responses. [Nginx Fundamentals](fundamentals.md) explains the inheritance rule.
+
 | Header | Purpose |
 |--------|---------|
 | `X-Frame-Options` | Prevents clickjacking by controlling iframe embedding |
@@ -433,6 +435,9 @@ code: |
           root /var/www;
           expires 30d;
           add_header Cache-Control "public, immutable";
+          add_header Strict-Transport-Security "max-age=63072000" always;
+          add_header X-Frame-Options "SAMEORIGIN" always;
+          add_header X-Content-Type-Options "nosniff" always;
       }
 
       location = /health {
@@ -463,7 +468,9 @@ annotations:
     text: "Login gets an aggressive rate limit (1/s, burst 3) to slow brute-force attacks. Returns 429 instead of the default 503."
   - line: 48
     text: "Static files served directly from disk with a 30-day cache. 'immutable' tells browsers not to revalidate during the cache period."
-  - line: 54
+  - line: 52
+    text: "The security headers are repeated here on purpose. This location has its own add_header, so Nginx ignores every add_header from the server block."
+  - line: 57
     text: "Health check endpoint for load balancers. access_log off prevents it from flooding logs with noise."
 ```
 
@@ -516,7 +523,7 @@ options:
     explanation: "The page to request. Try one URL from each location block, because each can return different headers."
 ```
 
-Check a `/static/` URL as well as the home page. That location sets its own `add_header`, so it does not inherit the security headers from the `server` block. [Nginx Fundamentals](fundamentals.md) explains the rule. To keep those headers on static files, repeat them inside the location.
+Check a `/static/` URL as well as the home page. Both should show the security headers. If you delete the repeated `add_header` lines from the `/static/` location and reload, they vanish from static files but stay on every other page.
 
 ---
 
@@ -611,6 +618,7 @@ scenario: |
 hints:
   - "Define the limit_req_zone in the http context (outside the server block) - you can put it in a separate conf.d/rate-limit.conf file"
   - "Use expires 7d and add_header Cache-Control 'public' for static file caching"
+  - "A location with its own add_header does not inherit any from the server block, so repeat the security headers there"
   - "Remember proxy_set_header directives to forward the real client IP to the backend"
   - "Place the = /health location first - exact matches are evaluated before prefix and regex matches regardless of order, but putting them first improves readability"
 solution: |
@@ -641,8 +649,8 @@ solution: |
       # Health check (no logging)
       location = /health {
           access_log off;
+          default_type text/plain;
           return 200 "ok";
-          add_header Content-Type text/plain;
       }
 
       # Rate-limited auth endpoint
@@ -672,6 +680,11 @@ solution: |
           try_files $uri $uri/ =404;
           expires 7d;
           add_header Cache-Control "public";
+
+          # Repeated because this location has its own add_header
+          add_header Strict-Transport-Security "max-age=63072000" always;
+          add_header X-Frame-Options "SAMEORIGIN" always;
+          add_header X-Content-Type-Options "nosniff" always;
       }
   }
 ```
