@@ -9,7 +9,8 @@
  *
  * Config schema:
  * {
- *   title: string,
+ *   title: string,            // or scenario
+ *   description?: string,
  *   prompt?: string,  // default: "user@linux:~$ "
  *   steps: [{
  *     command: string,
@@ -38,6 +39,9 @@
     var terminalTimer = null;
     var lastStepEndTime = null;
 
+    // Many guides describe the session in "scenario" and set no title
+    const title = config.title || config.scenario || "Terminal";
+
     // Header
     const header = document.createElement("div");
     header.className = "interactive-header";
@@ -48,13 +52,13 @@
       '<span style="width:10px;height:10px;border-radius:50%;background:#ffbd2e"></span>' +
       '<span style="width:10px;height:10px;border-radius:50%;background:#27c93f"></span>' +
       "</span>" +
-      (config.title || "Terminal");
+      title;
 
     // Terminal window
     const terminalWindow = document.createElement("div");
     terminalWindow.className = "terminal-window";
     terminalWindow.setAttribute("role", "log");
-    terminalWindow.setAttribute("aria-label", (config.title || "Terminal") + " output");
+    terminalWindow.setAttribute("aria-label", title + " output");
 
     // Narration area
     const narration = document.createElement("div");
@@ -153,7 +157,7 @@
         if (window.RunbookAnalytics) {
           terminalTimer = window.RunbookAnalytics.Timer();
           window.RunbookAnalytics.track("terminal_start", {
-            terminal_title: config.title || "",
+            terminal_title: title,
             steps_total: steps.length,
           }, { once: true });
         }
@@ -164,7 +168,7 @@
         var dwellSeconds = (performance.now() - lastStepEndTime) / 1000;
         if (dwellSeconds >= 1) {
           window.RunbookAnalytics.trackTimed("terminal_step_dwell", dwellSeconds, {
-            terminal_title: config.title || "",
+            terminal_title: title,
             from_step: stepIndex,
             steps_total: steps.length,
           });
@@ -229,7 +233,7 @@
 
       if (window.RunbookAnalytics) {
         window.RunbookAnalytics.track("terminal_step", {
-          terminal_title: config.title || "",
+          terminal_title: title,
           step_number: stepIndex + 1,
           steps_total: steps.length,
           direction: direction || "auto",
@@ -238,13 +242,13 @@
 
       if (window.RunbookAnalytics && stepIndex === steps.length - 1) {
         window.RunbookAnalytics.track("terminal_complete", {
-          terminal_title: config.title || "",
+          terminal_title: title,
           steps_total: steps.length,
         }, { once: true });
 
         if (terminalTimer) {
           window.RunbookAnalytics.trackTimed("terminal_duration", terminalTimer.elapsed(), {
-            terminal_title: config.title || "",
+            terminal_title: title,
             steps_total: steps.length,
           });
         }
@@ -269,7 +273,7 @@
       if (!isAnimating) {
         if (window.RunbookAnalytics) {
           window.RunbookAnalytics.track("terminal_replay", {
-            terminal_title: config.title || "",
+            terminal_title: title,
           });
         }
 
@@ -284,7 +288,7 @@
 
     // Keyboard navigation - listen on controls so arrow keys work when buttons are focused
     container.setAttribute("role", "region");
-    container.setAttribute("aria-label", (config.title || "Terminal") + " interactive demo");
+    container.setAttribute("aria-label", title + " interactive demo");
 
     controls.addEventListener("keydown", (e) => {
       if (isAnimating) return;
@@ -304,6 +308,15 @@
     // Assemble
     container.innerHTML = "";
     container.appendChild(header);
+
+    // Optional introduction above the terminal window
+    if (config.description) {
+      const description = document.createElement("div");
+      description.className = "component-description";
+      description.textContent = config.description;
+      container.appendChild(description);
+    }
+
     container.appendChild(terminalWindow);
     container.appendChild(narration);
     container.appendChild(controls);

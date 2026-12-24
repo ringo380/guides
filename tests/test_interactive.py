@@ -188,8 +188,8 @@ options:
 
 VALID = {
     "quiz": QUIZ,
-    "terminal": 'steps:\n  - command: ls\n    output: a\n  - command: ""\n    output: b',
-    "exercise": "scenario: Do the thing.",
+    "terminal": 'title: T\nsteps:\n  - command: ls\n    output: a\n  - command: ""\n    output: b',
+    "exercise": "scenario: Do the thing.\nsolution: Done.",
     "command-builder": 'base: ls\noptions:\n  - flag: ""\n    type: select\n    choices: [["-l", "Long"]]',
     "code-walkthrough": "code: |\n  one\n  two\nannotations:\n  - line: 2\n    text: Second.",
 }
@@ -208,6 +208,10 @@ BROKEN = [
     ("code-walkthrough", "code: |\n  one\nannotations:\n  - line: 2\n    text: T", "outside the code"),
     ("code-walkthrough", "code: one", "annotations"),
     ("quiz", "", "empty"),
+    ("terminal", "steps:\n  - command: ls", "'title' or a 'scenario'"),
+    ("exercise", "scenario: S\nsolution: S\ntasks:\n  - task: T", "never shown: tasks"),
+    ("exercise", "scenario: S", "solution"),
+    ("command-builder", "base: ls\noptions:\n  - flag: -a\n    type: toggle", "text or select"),
 ]
 
 
@@ -229,7 +233,7 @@ class TestFindProblems:
         assert "Empty quiz" in caplog.text
 
     def test_explicit_indent_keeps_leading_spaces(self):
-        body = "steps:\n  - command: x\n    output: |2\n        deep\n      shallow"
+        body = "title: T\nsteps:\n  - command: x\n    output: |2\n        deep\n      shallow"
         assert find_problems("terminal", body) == []
         config = _extract_config(on_page_markdown(_make_fence("terminal", body)))
         assert config["steps"][0]["output"] == "  deep\nshallow"

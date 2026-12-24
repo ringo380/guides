@@ -68,4 +68,19 @@ describe("Terminal Component", () => {
     const header = container.querySelector(".interactive-header");
     expect(header.textContent).toContain("Terminal");
   });
+
+  it("uses the scenario as heading and label when there is no title", () => {
+    const { steps } = TERMINAL_CONFIG;
+    window.RunbookComponents.terminal(container, { scenario: "Fix a detached HEAD", steps });
+    expect(container.querySelector(".interactive-header").textContent).toContain("Fix a detached HEAD");
+    expect(container.getAttribute("aria-label")).toContain("Fix a detached HEAD");
+  });
+
+  it("shows the description only when there is one", () => {
+    window.RunbookComponents.terminal(container, TERMINAL_CONFIG);
+    expect(container.querySelector(".component-description")).toBeNull();
+    container.textContent = "";
+    window.RunbookComponents.terminal(container, { ...TERMINAL_CONFIG, description: "First steps." });
+    expect(container.querySelector(".component-description").textContent).toBe("First steps.");
+  });
 });

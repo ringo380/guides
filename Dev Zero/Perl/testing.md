@@ -17,7 +17,7 @@ tags:
 
 ## Perl's Testing Culture
 
-**Version:** 1.1
+**Version:** 1.2
 **Year:** 2026
 
 ---
@@ -249,41 +249,55 @@ steps:
 ```
 
 ```command-builder
-base: prove
-description: Build a prove command to run Perl tests with specific options
+base: "prove"
+description: "Build a prove command to run Perl tests with specific options"
 options:
   - flag: ""
-    type: text
-    label: "Test path"
-    explanation: "Path to a test file or directory (default: t/)"
-    placeholder: "t/"
-  - flag: "-l"
-    type: flag
+    type: select
     label: "Add lib/ to @INC"
     explanation: "Add lib/ to the module search path so project modules load without use lib"
-  - flag: "-v"
-    type: flag
+    choices:
+      - ["", "No"]
+      - ["-l", "-l"]
+  - flag: ""
+    type: select
     label: "Verbose output"
     explanation: "Show individual test results instead of just a per-file summary"
-  - flag: "-r"
-    type: flag
+    choices:
+      - ["", "No"]
+      - ["-v", "-v"]
+  - flag: ""
+    type: select
     label: "Recurse subdirectories"
     explanation: "Search for .t files in subdirectories"
+    choices:
+      - ["", "No"]
+      - ["-r", "-r"]
   - flag: "-j"
     type: text
     label: "Parallel jobs"
     explanation: "Number of test files to run simultaneously (tests must be independent)"
     placeholder: "4"
-  - flag: "--shuffle"
-    type: flag
+  - flag: ""
+    type: select
     label: "Randomize order"
     explanation: "Run test files in random order to catch hidden dependencies"
-  - flag: "--timer"
-    type: flag
+    choices:
+      - ["", "No"]
+      - ["--shuffle", "--shuffle"]
+  - flag: ""
+    type: select
     label: "Show timing"
     explanation: "Display elapsed time for each test file"
+    choices:
+      - ["", "No"]
+      - ["--timer", "--timer"]
+  - flag: ""
+    type: text
+    label: "Test path"
+    explanation: "Path to a test file or directory (default: t/)"
+    placeholder: "t/"
 ```
-
 ---
 
 ## Subtests

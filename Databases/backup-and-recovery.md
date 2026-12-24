@@ -779,9 +779,8 @@ aws s3 cp /backup/mysql/monthly/ s3://mycompany-db-backups/monthly/ \
 
 ## Backup Strategy Design
 
-```exercise
-title: Design a Backup Strategy
-type: scenario
+````exercise
+title: "Design a Backup Strategy"
 scenario: |
   You manage a PostgreSQL 16 database for an e-commerce platform:
   - Database size: 80 GB and growing 2 GB/month
@@ -793,21 +792,46 @@ scenario: |
   - Current setup: no backups (you inherited this)
 
   Design a complete backup strategy covering tools, schedules, retention, verification, and PITR.
-tasks:
-  - task: "Which backup tools would you use and why? Consider both logical and physical backups."
-    hint: "Think about the RPO and RTO requirements. Which backup type meets the 1-hour RTO for 80 GB? How do you achieve 15-minute RPO?"
-    answer: "Use pg_basebackup for physical backups (meets 1-hour RTO since physical restores are fast for 80 GB). Use pg_dump -Fc for logical backups as a secondary portable copy. Enable WAL archiving with archive_command to meet the 15-minute RPO through continuous log shipping. Use pg_dumpall --globals-only to capture roles."
-  - task: "Define the backup schedule and retention policy."
-    hint: "Apply GFS rotation. Consider PCI DSS requirements and the 15-minute RPO."
-    answer: "Daily: pg_basebackup at 2 AM, retain 14 days. Weekly: promote Sunday backup to weekly, retain 5 weeks. Monthly: promote first-of-month backup to monthly, retain 13 months (PCI DSS). Continuous: WAL archiving (every completed WAL segment, typically every few minutes under load). Daily: pg_dump -Fc at 3 AM as secondary logical backup, retain 7 days. pg_dumpall --globals-only daily."
-  - task: "How would you verify backups and set up monitoring?"
-    hint: "Automated verification is essential. What would you check?"
-    answer: "Weekly automated restore of the latest pg_basebackup to a test instance. Run validation queries comparing row counts against production. Checksum verification (sha256sum) after backup and after any transfer. Monitor WAL archiving lag (if archive_command fails, PITR breaks). Set up alerting for backup script failures via exit codes and log monitoring. Test PITR recovery quarterly by restoring to a random point in the past week."
-  - task: "Document the PITR recovery procedure for a scenario where someone accidentally dropped a table at 14:30 today."
-    hint: "Walk through each step from the last backup to recovery."
-    answer: "1. Stop the application to prevent further writes. 2. Copy the current data directory as a safety net. 3. Restore the most recent pg_basebackup (2 AM today). 4. Configure recovery: set restore_command to copy from WAL archive, set recovery_target_time to '2026-02-19 14:29:59'. 5. Create recovery.signal. 6. Start PostgreSQL and let it replay WAL. 7. Verify the table exists and data looks correct. 8. Run SELECT pg_wal_replay_resume() to promote to normal mode. 9. Re-enable the application."
-```
 
+  **Questions**
+
+  1. Which backup tools would you use and why? Consider both logical and physical backups.
+
+  2. Define the backup schedule and retention policy.
+
+  3. How would you verify backups and set up monitoring?
+
+  4. Document the PITR recovery procedure for a scenario where someone accidentally dropped a table at 14:30 today.
+hints:
+  - "Question 1: Think about the RPO and RTO requirements. Which backup type meets the 1-hour RTO for 80 GB? How do you achieve 15-minute RPO?"
+  - "Question 2: Apply GFS rotation. Consider PCI DSS requirements and the 15-minute RPO."
+  - "Question 3: Automated verification is essential. What would you check?"
+  - "Question 4: Walk through each step from the last backup to recovery."
+solution: |
+  **Question 1**
+
+  Use `pg_basebackup` for physical backups (meets 1-hour RTO since physical restores are fast for 80 GB). Use `pg_dump -Fc` for logical backups as a secondary portable copy. Enable WAL archiving with `archive_command`, and set `archive_timeout` to 10 minutes or less. Without it, a quiet server can take hours to fill a WAL segment, and nothing is archived until it does, which would break the 15-minute RPO. Use `pg_dumpall --globals-only` to capture roles.
+
+  **Question 2**
+
+  Daily: `pg_basebackup` at 2 AM, retain 14 days. Weekly: promote Sunday backup to weekly, retain 5 weeks. Monthly: promote first-of-month backup to monthly, retain 13 months (PCI DSS). Continuous: WAL archiving (every completed WAL segment, and at least every 10 minutes because of `archive_timeout`). Daily: `pg_dump -Fc` at 3 AM as secondary logical backup, retain 7 days. `pg_dumpall --globals-only` daily.
+
+  **Question 3**
+
+  Weekly automated restore of the latest `pg_basebackup` to a test instance. Run validation queries comparing row counts against production. Checksum verification (`sha256sum`) after backup and after any transfer. Monitor WAL archiving lag (if `archive_command` fails, PITR breaks). Set up alerting for backup script failures via exit codes and log monitoring. Test PITR recovery quarterly by restoring to a random point in the past week.
+
+  **Question 4**
+
+  1. Stop the application to prevent further writes.
+  2. Copy the current data directory as a safety net.
+  3. Restore the most recent `pg_basebackup` (2 AM today).
+  4. Configure recovery: set `restore_command` to copy from WAL archive, set `recovery_target_time` to '2026-02-19 14:29:59'.
+  5. Create `recovery.signal`.
+  6. Start PostgreSQL and let it replay WAL.
+  7. Verify the table exists and data looks correct.
+  8. Run `SELECT pg_wal_replay_resume()` to promote to normal mode.
+  9. Re-enable the application.
+````
 ---
 
 ## Further Reading

@@ -17,7 +17,7 @@ tags:
 
 ## Reading, Writing, and Talking to the OS
 
-**Version:** 1.1
+**Version:** 1.2
 **Year:** 2026
 
 ---
@@ -1328,14 +1328,16 @@ if (-s '/var/log/app.log' > 10 * 1024 * 1024) {
 ```
 
 ```command-builder
-base: perl -i
+base: perl
 description: Build an in-place editing one-liner to find and replace text in files
 options:
   - flag: ""
-    type: text
-    label: "Backup suffix"
-    explanation: "File extension for backup copy (e.g., .bak). Leave empty for no backup."
-    placeholder: ".bak"
+    type: select
+    label: "In-place editing"
+    explanation: "Edit the file directly. The .bak form keeps a copy of the original. There must be no space between -i and the suffix."
+    choices:
+      - ["-i.bak", "Edit in place, keep a .bak backup"]
+      - ["-i", "Edit in place, no backup"]
   - flag: -pe
     type: select
     label: "Substitution pattern"

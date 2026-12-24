@@ -295,6 +295,15 @@
     // Assemble
     container.innerHTML = "";
     container.appendChild(header);
+
+    // Optional introduction above the code
+    if (config.description) {
+      const description = document.createElement("div");
+      description.className = "component-description";
+      description.textContent = config.description;
+      container.appendChild(description);
+    }
+
     container.appendChild(codeArea);
     container.appendChild(annotationEl);
     container.appendChild(controls);

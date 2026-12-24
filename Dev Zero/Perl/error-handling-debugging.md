@@ -17,7 +17,7 @@ tags:
 
 ## Writing Resilient Code and Finding Bugs
 
-**Version:** 1.1
+**Version:** 1.2
 **Year:** 2026
 
 ---
@@ -434,16 +434,6 @@ options:
       - ["script.pl", "Debug a script file"]
       - ["-e 0", "Launch interactive REPL (no script)"]
       - ["-e 'use Module; Module::function()'", "Debug a specific module function"]
-  - flag: ""
-    type: select
-    label: "Common first command"
-    explanation: "Suggested first command to type at the DB prompt"
-    choices:
-      - ["l    # list source code", "List source around current line"]
-      - ["b main::function_name    # set breakpoint", "Break at a function"]
-      - ["c    # run to first breakpoint or end", "Continue execution"]
-      - ["n    # step over (next line)", "Step to next line"]
-      - ["s    # step into subroutine", "Step into function calls"]
 ```
 
 ---

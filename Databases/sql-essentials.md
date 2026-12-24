@@ -422,21 +422,28 @@ RIGHT JOIN departments d ON s.dept_id = d.id;
 
 Both unmatched sides appear: Dijkstra (no department) and Legal (no staff).
 
-```exercise
-scenario: "Retrieve a list of all departments and the count of staff in each. Include departments that have no staff (count should be 0)."
-initial_code: |
+````exercise
+title: "Count Staff in Each Department"
+scenario: |
+  Retrieve a list of all departments and the count of staff in each. Include departments that have no staff (count should be 0). Complete this query:
+
+  ```sql
   SELECT d.name, COUNT(s.id) AS staff_count
   FROM departments d
   -- Add your JOIN and GROUP BY here
   ORDER BY staff_count DESC;
+  ```
+hints:
+  - "Use a LEFT JOIN starting from the departments table to ensure all departments are included even if they have no matches in the staff table."
 solution: |
+  ```sql
   SELECT d.name, COUNT(s.id) AS staff_count
   FROM departments d
   LEFT JOIN staff s ON d.id = s.dept_id
   GROUP BY d.name
   ORDER BY staff_count DESC;
-hint: "Use a LEFT JOIN starting from the departments table to ensure all departments are included even if they have no matches in the staff table."
-```
+  ```
+````
 
 ### CROSS JOIN
 
@@ -916,16 +923,15 @@ options:
 
 ## Putting It All Together
 
-```exercise
+````exercise
 title: "Sales Database Query Challenge"
-type: scenario
 scenario: |
   You are working with a small e-commerce database that has the following tables:
 
   **customers** (id, name, email, city, signup_date)
   **orders** (id, customer_id, order_date, status)
   **order_items** (id, order_id, product_id, quantity, unit_price)
-  **products** (id, name, category, price)
+  **products** (id, name, category, price, stock_count)
 
   The orders.status column contains values: 'pending', 'shipped', 'delivered', 'cancelled'.
   The orders.customer_id references customers.id.
@@ -933,67 +939,93 @@ scenario: |
   The order_items.product_id references products.id.
 
   Write SQL queries to answer each question below.
-tasks:
-  - task: "Find all customers from Chicago who signed up in 2024 or later."
-    hint: "Use WHERE with AND to combine the city filter and a date comparison."
-    answer: |
-      SELECT name, email, signup_date
-      FROM customers
-      WHERE city = 'Chicago'
-        AND signup_date >= '2024-01-01';
-  - task: "List every customer and their total number of orders, including customers who have never ordered."
-    hint: "Use LEFT JOIN so customers with zero orders still appear. COUNT the order id, not COUNT(*), so NULLs from the LEFT JOIN are not counted."
-    answer: |
-      SELECT c.name, COUNT(o.id) AS total_orders
-      FROM customers c
-      LEFT JOIN orders o ON o.customer_id = c.id
-      GROUP BY c.id, c.name
-      ORDER BY total_orders DESC;
-  - task: "Find the top 3 products by total revenue (quantity * unit_price across all delivered orders)."
-    hint: "JOIN order_items to orders (filter status = 'delivered') and products. Use SUM(quantity * unit_price), GROUP BY product, ORDER BY revenue DESC, LIMIT 3."
-    answer: |
-      SELECT p.name, SUM(oi.quantity * oi.unit_price) AS revenue
-      FROM order_items oi
-      JOIN orders o ON oi.order_id = o.id
-      JOIN products p ON oi.product_id = p.id
-      WHERE o.status = 'delivered'
-      GROUP BY p.id, p.name
-      ORDER BY revenue DESC
-      LIMIT 3;
-  - task: "Find all customers who have spent more than the average customer's total spending."
-    hint: "Use a subquery to compute the average total spending per customer, then compare each customer's sum against it in a HAVING clause."
-    answer: |
-      SELECT c.name, SUM(oi.quantity * oi.unit_price) AS total_spent
-      FROM customers c
-      JOIN orders o ON o.customer_id = c.id
-      JOIN order_items oi ON oi.order_id = o.id
-      WHERE o.status != 'cancelled'
-      GROUP BY c.id, c.name
-      HAVING SUM(oi.quantity * oi.unit_price) > (
-          SELECT AVG(customer_total)
-          FROM (
-              SELECT SUM(oi2.quantity * oi2.unit_price) AS customer_total
-              FROM orders o2
-              JOIN order_items oi2 ON oi2.order_id = o2.id
-              WHERE o2.status != 'cancelled'
-              GROUP BY o2.customer_id
-          ) AS avg_calc
-      );
-  - task: "Write a transaction that cancels order #42 and restocks all its items by increasing each product's stock_count by the ordered quantity."
-    hint: "Use START TRANSACTION, then UPDATE orders to set status = 'cancelled', then UPDATE products using a JOIN to add back the quantities from order_items, then COMMIT."
-    answer: |
-      START TRANSACTION;
 
-      UPDATE orders SET status = 'cancelled' WHERE id = 42;
+  **Questions**
 
-      UPDATE products p
-      JOIN order_items oi ON oi.product_id = p.id
-      SET p.stock_count = p.stock_count + oi.quantity
-      WHERE oi.order_id = 42;
+  1. Find all customers from Chicago who signed up in 2024 or later.
 
-      COMMIT;
-```
+  2. List every customer and their total number of orders, including customers who have never ordered.
 
+  3. Find the top 3 products by total revenue (quantity * unit_price across all delivered orders).
+
+  4. Find all customers who have spent more than the average customer's total spending.
+
+  5. Write a transaction that cancels order #42 and restocks all its items by increasing each product's stock_count by the ordered quantity.
+hints:
+  - "Question 1: Use WHERE with AND to combine the city filter and a date comparison."
+  - "Question 2: Use LEFT JOIN so customers with zero orders still appear. COUNT the order id, not COUNT(*), so NULLs from the LEFT JOIN are not counted."
+  - "Question 3: JOIN order_items to orders (filter status = 'delivered') and products. Use SUM(quantity * unit_price), GROUP BY product, ORDER BY revenue DESC, LIMIT 3."
+  - "Question 4: Use a subquery to compute the average total spending per customer, then compare each customer's sum against it in a HAVING clause."
+  - "Question 5: Use START TRANSACTION, then UPDATE orders to set status = 'cancelled', then UPDATE products using a JOIN to add back the quantities from order_items, then COMMIT."
+solution: |
+  **Question 1**
+
+  ```sql
+  SELECT name, email, signup_date
+  FROM customers
+  WHERE city = 'Chicago'
+    AND signup_date >= '2024-01-01';
+  ```
+
+  **Question 2**
+
+  ```sql
+  SELECT c.name, COUNT(o.id) AS total_orders
+  FROM customers c
+  LEFT JOIN orders o ON o.customer_id = c.id
+  GROUP BY c.id, c.name
+  ORDER BY total_orders DESC;
+  ```
+
+  **Question 3**
+
+  ```sql
+  SELECT p.name, SUM(oi.quantity * oi.unit_price) AS revenue
+  FROM order_items oi
+  JOIN orders o ON oi.order_id = o.id
+  JOIN products p ON oi.product_id = p.id
+  WHERE o.status = 'delivered'
+  GROUP BY p.id, p.name
+  ORDER BY revenue DESC
+  LIMIT 3;
+  ```
+
+  **Question 4**
+
+  ```sql
+  SELECT c.name, SUM(oi.quantity * oi.unit_price) AS total_spent
+  FROM customers c
+  JOIN orders o ON o.customer_id = c.id
+  JOIN order_items oi ON oi.order_id = o.id
+  WHERE o.status != 'cancelled'
+  GROUP BY c.id, c.name
+  HAVING SUM(oi.quantity * oi.unit_price) > (
+      SELECT AVG(customer_total)
+      FROM (
+          SELECT SUM(oi2.quantity * oi2.unit_price) AS customer_total
+          FROM orders o2
+          JOIN order_items oi2 ON oi2.order_id = o2.id
+          WHERE o2.status != 'cancelled'
+          GROUP BY o2.customer_id
+      ) AS avg_calc
+  );
+  ```
+
+  **Question 5**
+
+  ```sql
+  START TRANSACTION;
+
+  UPDATE orders SET status = 'cancelled' WHERE id = 42;
+
+  UPDATE products p
+  JOIN order_items oi ON oi.product_id = p.id
+  SET p.stock_count = p.stock_count + oi.quantity
+  WHERE oi.order_id = 42;
+
+  COMMIT;
+  ```
+````
 ---
 
 ## Further Reading
