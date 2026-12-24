@@ -108,7 +108,7 @@
     },
     Docker: {
       prefix: "Docker/",
-      guides: ["fundamentals", "compose", "dockerfile-best-practices", "networking", "volumes"],
+      guides: ["fundamentals", "compose", "dockerfile-best-practices", "networking", "volumes", "security"],
     },
     Git: {
       prefix: "Git/",

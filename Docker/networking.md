@@ -270,7 +270,7 @@ Docker Engine 25.0 and later also accept `--network` more than once on `docker r
 
 ### Internal Networks
 
-Adding `--internal` creates a network with no route to the outside. Containers on it can talk to each other and nothing else, which is a good fit for databases and queues. To make the `backend` network above internal, create it with the flag from the start:
+Adding `--internal` creates a network with no route to the outside. Containers on it can talk to each other but not to other networks or the internet, which is a good fit for databases and queues. The Docker host itself can still reach them by IP address. To make the `backend` network above internal, create it with the flag from the start:
 
 ```bash
 docker network create --internal backend
@@ -520,7 +520,7 @@ options:
 title: "Put a Database Behind an Internal Network"
 difficulty: intermediate
 scenario: |
-  You are deploying a small stack by hand with the Docker CLI. The web server must be reachable from the host only, and the database must be reachable only from containers on its own internal network - not from the host and not from containers on the web server's public-facing network.
+  You are deploying a small stack by hand with the Docker CLI. The web server must be reachable from the host only, and the database must be reachable only from containers on its own internal network - with no port published on the host, and not from containers on the web server's public-facing network.
 
   1. Create a network named `edge` and an internal network named `data`
   2. Run `postgres:16` as a container named `db` on `data` only, with no published ports
