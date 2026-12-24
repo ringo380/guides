@@ -346,17 +346,25 @@ options:
 
 ```exercise
 title: "Scheduling Tasks with Cron"
-description: "Practice writing cron expressions for common scheduling scenarios."
-tasks:
-  - prompt: "Write a cron expression that runs a script at 6:30 AM every weekday (Monday through Friday)."
-    solution: "30 6 * * 1-5 /path/to/script.sh"
-    hint: "The day-of-week field uses 0=Sunday, 1=Monday, through 6=Saturday. You can use a range with a hyphen."
-  - prompt: "Write a cron expression that runs a log rotation script at midnight on the 1st and 15th of every month."
-    solution: "0 0 1,15 * * /path/to/rotate-logs.sh"
-    hint: "Use a comma-separated list in the day-of-month field to specify multiple days."
-  - prompt: "Write a cron expression that runs a health check every 10 minutes, but only between 8 AM and 6 PM."
-    solution: "*/10 8-17 * * * /path/to/health-check.sh"
-    hint: "Use a step value (*/10) in the minute field and a range (8-17) in the hour field. Hour 17 covers 5:00-5:59 PM."
+scenario: |
+  Write a crontab entry for each of these jobs:
+
+  1. Run `/path/to/script.sh` at 6:30 AM every weekday (Monday through Friday)
+  2. Run `/path/to/rotate-logs.sh` at midnight on the 1st and 15th of every month
+  3. Run `/path/to/health-check.sh` every 10 minutes, but only between 8 AM and 6 PM
+hints:
+  - "The day-of-week field uses 0=Sunday, 1=Monday, through 6=Saturday. You can use a range with a hyphen."
+  - "Use a comma-separated list in the day-of-month field to specify multiple days."
+  - "Use a step value (*/10) in the minute field and a range (8-17) in the hour field. Hour 17 covers 5:00-5:59 PM."
+solution: |
+  # 1. Weekdays at 6:30 AM
+  30 6 * * 1-5 /path/to/script.sh
+
+  # 2. Midnight on the 1st and 15th
+  0 0 1,15 * * /path/to/rotate-logs.sh
+
+  # 3. Every 10 minutes from 8:00 AM to 5:50 PM
+  */10 8-17 * * * /path/to/health-check.sh
 ```
 
 ```command-builder

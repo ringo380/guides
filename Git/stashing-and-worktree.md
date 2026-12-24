@@ -148,7 +148,7 @@ steps:
     output: ""
     narration: "Start working on a feature: modify an existing file and create a new one."
   - command: "git status -s"
-    output: |
+    output: |2
        M app.py
       ?? utils.py
     narration: "app.py is modified (tracked), utils.py is untracked. A normal stash would only save app.py."

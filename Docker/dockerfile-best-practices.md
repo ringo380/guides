@@ -253,35 +253,32 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 The cached directories are stored on the build host, not in any image layer. Subsequent builds reuse downloaded packages without re-fetching from the network. This is especially valuable in CI where cold dependency installs are a major bottleneck.
 
 ```quiz
-title: Layer Caching
-questions:
-  - question: "Your Dockerfile copies package.json, runs npm ci, then copies the rest of the source code. You change a single line in index.js. What gets rebuilt?"
-    options:
-      - text: "All layers from FROM onward"
-        correct: false
-        explanation: "Docker reuses cached layers up to the first change. The FROM, COPY package.json, and RUN npm ci layers are all unchanged."
-      - text: "Only the COPY . . layer and everything after it"
-        correct: true
-        explanation: "The COPY . . layer detects changed source files, invalidating it and all subsequent layers. The dependency install layer is cached because package.json and package-lock.json have not changed."
-      - text: "Nothing - Docker detects that dependencies have not changed"
-        correct: false
-        explanation: "The COPY . . layer copies all source files. Since index.js changed, this layer is invalidated. Docker does not analyze which files matter to which commands."
-      - text: "Only the CMD layer"
-        correct: false
-        explanation: "CMD is rebuilt because it comes after the invalidated COPY layer. But the COPY layer itself is also rebuilt."
-  - question: "You have a RUN instruction that installs curl with apt-get, followed by a separate RUN instruction that removes the apt cache. Does removing the cache in a separate layer reclaim disk space in the final image?"
-    options:
-      - text: "Yes - the deletion removes the files from the image"
-        correct: false
-        explanation: "Each layer is immutable. Deleting files in a later layer masks them in the union filesystem but does not remove them from the stored layers. The image still contains the full apt cache."
-      - text: "No - files added in one layer persist even if deleted in a later layer"
-        correct: true
-        explanation: "Docker image layers are append-only. A deletion in layer N creates a 'whiteout' marker that hides the file, but the data remains in layer N-1. Cleanup must happen in the same RUN instruction as the install."
-      - text: "Only if you use the --squash flag"
-        correct: false
-        explanation: "The --squash flag does merge all layers, but it is experimental, breaks layer sharing between images, and is not a substitute for writing efficient Dockerfiles."
+question: "Your Dockerfile copies package.json, runs npm ci, then copies the rest of the source code. You change a single line in index.js. What gets rebuilt?"
+type: multiple-choice
+options:
+  - text: "All layers from FROM onward"
+    feedback: "Docker reuses cached layers up to the first change. The FROM, COPY package.json, and RUN npm ci layers are all unchanged."
+  - text: "Only the COPY . . layer and everything after it"
+    correct: true
+    feedback: "Correct! The COPY . . layer detects changed source files, invalidating it and all subsequent layers. The dependency install layer is cached because package.json and package-lock.json have not changed."
+  - text: "Nothing - Docker detects that dependencies have not changed"
+    feedback: "The COPY . . layer copies all source files. Since index.js changed, this layer is invalidated. Docker does not analyze which files matter to which commands."
+  - text: "Only the CMD layer"
+    feedback: "CMD is rebuilt because it comes after the invalidated COPY layer. But the COPY layer itself is also rebuilt."
 ```
 
+```quiz
+question: "You have a RUN instruction that installs curl with apt-get, followed by a separate RUN instruction that removes the apt cache. Does removing the cache in a separate layer reclaim disk space in the final image?"
+type: multiple-choice
+options:
+  - text: "Yes - the deletion removes the files from the image"
+    feedback: "Each layer is immutable. Deleting files in a later layer masks them in the union filesystem but does not remove them from the stored layers. The image still contains the full apt cache."
+  - text: "No - files added in one layer persist even if deleted in a later layer"
+    correct: true
+    feedback: "Correct! Docker image layers are append-only. A deletion in layer N creates a 'whiteout' marker that hides the file, but the data remains in layer N-1. Cleanup must happen in the same RUN instruction as the install."
+  - text: "Only if you use the --squash flag"
+    feedback: "The --squash flag does merge all layers, but it is experimental, breaks layer sharing between images, and is not a substitute for writing efficient Dockerfiles."
+```
 ---
 
 ## Multi-Stage Builds in Depth
@@ -787,35 +784,32 @@ HEALTHCHECK CMD ["python", "-c", "import urllib.request; urllib.request.urlopen(
 ```
 
 ```quiz
-title: Container Security
-questions:
-  - question: "Why is passing a database password via ARG DB_PASSWORD in a Dockerfile a security risk?"
-    options:
-      - text: "ARG values are slower than ENV values at runtime"
-        correct: false
-        explanation: "ARG and ENV have different scopes (build-time vs runtime), but performance is not the concern. The issue is visibility."
-      - text: "ARG values are visible in docker history and stored in image metadata"
-        correct: true
-        explanation: "Anyone who can pull the image can run docker history --no-trunc and see every ARG value in plain text. BuildKit secret mounts (--mount=type=secret) are the safe alternative - they are never persisted in any image layer."
-      - text: "ARG values cannot be used at runtime"
-        correct: false
-        explanation: "This is true (ARG is build-time only), but it is not the security risk. The risk is that the value is permanently embedded in the image layers."
-      - text: "ARG values are transmitted unencrypted to the registry"
-        correct: false
-        explanation: "Registry communication uses TLS. The risk is that the secret is baked into the image itself, accessible to anyone with image access."
-  - question: "A container runs as root by default. Running with --read-only prevents the container from writing to the filesystem. What additional flag is typically needed?"
-    options:
-      - text: "--privileged to allow read-only mode"
-        correct: false
-        explanation: "--privileged gives the container near-host-level access - the opposite of hardening."
-      - text: "--tmpfs /tmp to provide a writable temporary directory"
-        correct: true
-        explanation: "Most applications need to write temporary files somewhere. --tmpfs mounts an in-memory filesystem at the specified path, allowing writes without compromising the rest of the read-only filesystem."
-      - text: "--no-new-privileges to prevent privilege escalation"
-        correct: false
-        explanation: "--no-new-privileges is a good security practice but is unrelated to read-only filesystems. It prevents processes inside the container from gaining additional privileges via setuid binaries."
+question: "Why is passing a database password via ARG DB_PASSWORD in a Dockerfile a security risk?"
+type: multiple-choice
+options:
+  - text: "ARG values are slower than ENV values at runtime"
+    feedback: "ARG and ENV have different scopes (build-time vs runtime), but performance is not the concern. The issue is visibility."
+  - text: "ARG values are visible in docker history and stored in image metadata"
+    correct: true
+    feedback: "Correct! Anyone who can pull the image can run docker history --no-trunc and see every ARG value in plain text. BuildKit secret mounts (--mount=type=secret) are the safe alternative - they are never persisted in any image layer."
+  - text: "ARG values cannot be used at runtime"
+    feedback: "This is true (ARG is build-time only), but it is not the security risk. The risk is that the value is permanently embedded in the image layers."
+  - text: "ARG values are transmitted unencrypted to the registry"
+    feedback: "Registry communication uses TLS. The risk is that the secret is baked into the image itself, accessible to anyone with image access."
 ```
 
+```quiz
+question: "A container runs as root by default. Running with --read-only prevents the container from writing to the filesystem. What additional flag is typically needed?"
+type: multiple-choice
+options:
+  - text: "--privileged to allow read-only mode"
+    feedback: "--privileged gives the container near-host-level access - the opposite of hardening."
+  - text: "--tmpfs /tmp to provide a writable temporary directory"
+    correct: true
+    feedback: "Correct! Most applications need to write temporary files somewhere. --tmpfs mounts an in-memory filesystem at the specified path, allowing writes without compromising the rest of the read-only filesystem."
+  - text: "--security-opt no-new-privileges to prevent privilege escalation"
+    feedback: "no-new-privileges is a good security practice but is unrelated to read-only filesystems. It prevents processes inside the container from gaining additional privileges via setuid binaries."
+```
 ---
 
 ## Production-Ready Patterns
@@ -968,35 +962,32 @@ options:
 ```
 
 ```quiz
-title: Production Readiness
-questions:
-  - question: "A Dockerfile uses FROM node:22, runs npm install (not npm ci), copies all source code before package.json, runs as root, and uses EXPOSE 3000. Which combination of changes has the MOST impact?"
-    options:
-      - text: "Change EXPOSE to a different port number"
-        correct: false
-        explanation: "EXPOSE is documentation only - it does not actually publish the port. Changing it has zero functional impact."
-      - text: "Copy package.json first, switch to node:22-slim, use npm ci --omit=dev, and add USER node"
-        correct: true
-        explanation: "This addresses four problems at once: layer ordering (cache efficiency), base image bloat (70% size reduction), dependency management (reproducible, production-only installs), and security (non-root execution). Together these transform the image from a development convenience to a production asset."
-      - text: "Switch to Alpine Linux for the smallest possible image"
-        correct: false
-        explanation: "Alpine is smaller but does not address the root execution, poor caching, or npm install vs npm ci issues. Size is one dimension - security and build efficiency matter equally."
-      - text: "Add more RUN commands to install debugging tools like curl and vim"
-        correct: false
-        explanation: "Every additional package increases image size and attack surface. Debugging tools should live in a separate debug image or use ephemeral containers."
-  - question: "In a multi-stage Dockerfile, why should you run tests in a dedicated stage rather than in the production stage?"
-    options:
-      - text: "Tests run faster in a separate stage"
-        correct: false
-        explanation: "Test execution speed is the same regardless of which stage runs them. The benefit is about what ends up in the final image."
-      - text: "The production stage never contains test frameworks, test files, or devDependencies"
-        correct: true
-        explanation: "A test stage inherits from the build stage and has access to all devDependencies and test files. The production stage copies only what it needs from earlier stages. Test frameworks, fixtures, and development tools never enter the production image."
-      - text: "Docker can run stages in parallel, so tests finish sooner"
-        correct: false
-        explanation: "BuildKit can parallelize independent stages, but a test stage typically depends on the build stage completing first, so it runs sequentially."
+question: "A Dockerfile uses FROM node:22, runs npm install (not npm ci), copies all source code before package.json, runs as root, and uses EXPOSE 3000. Which combination of changes has the MOST impact?"
+type: multiple-choice
+options:
+  - text: "Change EXPOSE to a different port number"
+    feedback: "EXPOSE is documentation only - it does not actually publish the port. Changing it has zero functional impact."
+  - text: "Copy package.json first, switch to node:22-slim, use npm ci --omit=dev, and add USER node"
+    correct: true
+    feedback: "Correct! This addresses four problems at once: layer ordering (cache efficiency), base image bloat (70% size reduction), dependency management (reproducible, production-only installs), and security (non-root execution). Together these transform the image from a development convenience to a production asset."
+  - text: "Switch to Alpine Linux for the smallest possible image"
+    feedback: "Alpine is smaller but does not address the root execution, poor caching, or npm install vs npm ci issues. Size is one dimension - security and build efficiency matter equally."
+  - text: "Add more RUN commands to install debugging tools like curl and vim"
+    feedback: "Every additional package increases image size and attack surface. Debugging tools should live in a separate debug image or use ephemeral containers."
 ```
 
+```quiz
+question: "In a multi-stage Dockerfile, why should you run tests in a dedicated stage rather than in the production stage?"
+type: multiple-choice
+options:
+  - text: "Tests run faster in a separate stage"
+    feedback: "Test execution speed is the same regardless of which stage runs them. The benefit is about what ends up in the final image."
+  - text: "The production stage never contains test frameworks, test files, or devDependencies"
+    correct: true
+    feedback: "Correct! A test stage inherits from the build stage and has access to all devDependencies and test files. The production stage copies only what it needs from earlier stages. Test frameworks, fixtures, and development tools never enter the production image."
+  - text: "Docker can run stages in parallel, so tests finish sooner"
+    feedback: "BuildKit can parallelize independent stages, but a test stage typically depends on the build stage completing first, so it runs sequentially."
+```
 ---
 
 ## CI/CD Integration

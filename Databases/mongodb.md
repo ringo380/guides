@@ -609,46 +609,35 @@ MongoDB divides the shard key range into **chunks** (default 128 MB). The **bala
 ## Command Builder
 
 ```command-builder
-title: Build a mongosh Query
-description: Construct MongoDB find queries by selecting filters, projections, and modifiers.
 base: "db.users.find("
-parts:
-  - name: Filter
-    key: filter
-    required: true
-    options:
-      - label: All documents
-        value: "{}"
-      - label: By department
-        value: '{ department: "Engineering" }'
-      - label: Age over 30
-        value: "{ age: { $gt: 30 } }"
-      - label: Active engineers
-        value: '{ department: "Engineering", active: true }'
-      - label: Name regex
-        value: '{ name: { $regex: /^A/i } }'
-  - name: Projection
-    key: projection
-    required: false
-    options:
-      - label: All fields
-        value: ""
-      - label: Name and email only
-        value: ', { name: 1, email: 1, _id: 0 }'
-      - label: Exclude address
-        value: ', { address: 0 }'
-  - name: Modifier
-    key: modifier
-    required: false
-    options:
-      - label: None
-        value: ")"
-      - label: Sort by age (ascending)
-        value: ").sort({ age: 1 })"
-      - label: Sort by name, limit 10
-        value: ").sort({ name: 1 }).limit(10)"
-      - label: Skip 20, limit 10
-        value: ").skip(20).limit(10)"
+description: Build a MongoDB find query from a filter, a projection, and a modifier
+options:
+  - flag: ""
+    type: select
+    label: "Filter"
+    explanation: "Which documents to return. An empty document matches everything."
+    choices:
+      - ['{}', "All documents"]
+      - ['{ department: "Engineering" }', "By department"]
+      - ['{ age: { $gt: 30 } }', "Age over 30"]
+      - ['{ department: "Engineering", active: true }', "Active engineers"]
+      - ['{ name: { $regex: /^A/i } }', "Name starts with A, any case"]
+  - flag: ""
+    type: select
+    label: "Projection (optional)"
+    explanation: "Which fields to include. Needs a filter before it."
+    choices:
+      - [', { name: 1, email: 1, _id: 0 }', "Name and email only"]
+      - [', { address: 0 }', "Everything except address"]
+  - flag: ""
+    type: select
+    label: "Modifier"
+    explanation: "Closes the find() call, so always choose one. Sorting and paging methods are chained after it."
+    choices:
+      - [')', "None"]
+      - [').sort({ age: 1 })', "Sort by age, ascending"]
+      - [').sort({ name: 1 }).limit(10)', "Sort by name, first 10"]
+      - [').skip(20).limit(10)', "Skip 20, then return 10"]
 ```
 
 ---
@@ -657,7 +646,7 @@ parts:
 
 ```exercise
 title: Product Analytics Pipeline
-description: |
+scenario: |
   You have a `products` collection with documents like:
   ```json
   {
@@ -675,21 +664,6 @@ description: |
   3. Groups by category to find the average price and average rating per category
   4. Sorts by average rating descending
   5. Returns only categories with an average rating above 3.5
-type: code
-language: javascript
-starter: |
-  db.products.aggregate([
-    // Stage 1: Filter to in-stock products
-
-    // Stage 2: Compute average rating per product
-
-    // Stage 3: Group by category
-
-    // Stage 4: Sort by average rating
-
-    // Stage 5: Filter categories
-
-  ])
 solution: |
   db.products.aggregate([
     // Stage 1: Filter to in-stock products
