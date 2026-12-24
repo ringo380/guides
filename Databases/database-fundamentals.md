@@ -555,9 +555,8 @@ Most production architectures use both. A common pattern:
 
 ## Putting It All Together
 
-```exercise
-title: Choosing the Right Database
-type: scenario
+````exercise
+title: "Choosing the Right Database"
 scenario: |
   You are the lead engineer at a startup building a food delivery platform. The system needs to handle:
 
@@ -568,21 +567,38 @@ scenario: |
   5. **Session and cart data** - shopping carts that persist across page refreshes but do not need to survive indefinitely
 
   For each workload, recommend a database type (RDBMS, document store, key-value store, search engine, or time-series database) and justify your choice based on the concepts covered in this guide.
-tasks:
-  - task: "Which database type should handle user accounts, restaurants, and order processing? Why?"
-    hint: "Think about the relationships between entities and the transactional requirements of order processing."
-    answer: "An RDBMS (PostgreSQL or MySQL). User accounts, restaurants, menus, and orders have clear relationships (foreign keys) and order processing requires ACID transactions - debiting a payment, adjusting restaurant inventory, and creating the order record must all succeed or fail together. The relational model expresses these relationships naturally, and ACID guarantees prevent partial orders."
-  - task: "What would you use for real-time driver tracking? What trade-offs matter?"
-    hint: "Consider the write pattern (frequent small updates) and whether you need the full history or just the latest position."
-    answer: "A time-series database (like InfluxDB or TimescaleDB) for historical tracking data, or Redis with geospatial commands (GEOADD, GEORADIUS) for real-time 'where is my driver now' queries. The write pattern is high-frequency small updates, and the latest position is more important than full history for real-time display. Redis provides sub-millisecond reads for the current position. A time-series DB stores the historical trajectory for analytics."
-  - task: "What should power the menu search feature? What makes this workload different from standard queries?"
-    hint: "Think about what users expect from search - fuzzy matching, relevance ranking, and filtering."
-    answer: "A search engine like Elasticsearch or OpenSearch. Menu search requires full-text capabilities: fuzzy matching ('pzza' should find 'pizza'), relevance ranking, faceted filtering (cuisine type, dietary restrictions), and geospatial queries (restaurants within 5 miles). SQL LIKE queries cannot provide these features efficiently. The search index is populated from the RDBMS as the source of truth."
-  - task: "Where should session and cart data live? What CAP trade-off is acceptable here?"
-    hint: "Carts are temporary. What happens if a cart is lost versus what happens if a cart is briefly stale?"
-    answer: "Redis (key-value store). Cart data is temporary, accessed by a single key (session ID), and read/written frequently. Losing a cart is annoying but not catastrophic - the customer can re-add items. An AP trade-off is acceptable: availability matters more than perfect consistency for cart data. Redis provides sub-millisecond access and built-in TTL for automatic expiration of abandoned carts."
-```
 
+  **Questions**
+
+  1. Which database type should handle user accounts, restaurants, and order processing? Why?
+
+  2. What would you use for real-time driver tracking? What trade-offs matter?
+
+  3. What should power the menu search feature? What makes this workload different from standard queries?
+
+  4. Where should session and cart data live? What CAP trade-off is acceptable here?
+hints:
+  - "Question 1: Think about the relationships between entities and the transactional requirements of order processing."
+  - "Question 2: Consider the write pattern (frequent small updates) and whether you need the full history or just the latest position."
+  - "Question 3: Think about what users expect from search - fuzzy matching, relevance ranking, and filtering."
+  - "Question 4: Carts are temporary. What happens if a cart is lost versus what happens if a cart is briefly stale?"
+solution: |
+  **Question 1**
+
+  An RDBMS (PostgreSQL or MySQL). User accounts, restaurants, menus, and orders have clear relationships (foreign keys) and order processing requires ACID transactions - debiting a payment, adjusting restaurant inventory, and creating the order record must all succeed or fail together. The relational model expresses these relationships naturally, and ACID guarantees prevent partial orders.
+
+  **Question 2**
+
+  A time-series database (like InfluxDB or TimescaleDB) for historical tracking data, or Redis with geospatial commands (GEOADD to update, GEOPOS for one driver, GEOSEARCH for nearby drivers) for real-time 'where is my driver now' queries. The write pattern is high-frequency small updates, and the latest position is more important than full history for real-time display. Redis provides sub-millisecond reads for the current position. A time-series DB stores the historical trajectory for analytics.
+
+  **Question 3**
+
+  A search engine like Elasticsearch or OpenSearch. Menu search requires full-text capabilities: fuzzy matching ('pzza' should find 'pizza'), relevance ranking, faceted filtering (cuisine type, dietary restrictions), and geospatial queries (restaurants within 5 miles). SQL LIKE queries cannot provide these features efficiently. The search index is populated from the RDBMS as the source of truth.
+
+  **Question 4**
+
+  Redis (key-value store). Cart data is temporary, accessed by a single key (session ID), and read/written frequently. Losing a cart is annoying but not catastrophic - the customer can re-add items. An AP trade-off is acceptable: availability matters more than perfect consistency for cart data. Redis provides sub-millisecond access and built-in TTL for automatic expiration of abandoned carts.
+````
 ---
 
 ## Further Reading

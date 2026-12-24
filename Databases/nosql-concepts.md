@@ -490,26 +490,42 @@ If you are unsure, start with PostgreSQL. It handles JSON documents (via JSONB),
 
 ## Practical Exercise
 
-```exercise
-title: Choose the Right Database
-type: scenario
+````exercise
+title: "Choose the Right Database"
 scenario: |
   You are the lead engineer designing the data layer for a new application. For each scenario below, recommend a specific database type and name a concrete product. Justify your choice based on the data model, query patterns, consistency needs, and scale.
-tasks:
-  - task: "Scenario 1: A real-time multiplayer game needs a leaderboard showing the top 100 players globally, updated on every score change. Peak load is 50,000 score updates per second. Players query their rank and the top-N list."
-    hint: "Think about what data structure naturally supports ranked ordering with fast inserts and lookups."
-    answer: "Redis with sorted sets. The ZADD command inserts/updates a score in O(log N), ZREVRANGE retrieves the top-N in O(log N + N), and ZREVRANK returns a player's position in O(log N). Redis handles 50K+ operations per second easily from memory. A relational database would require ORDER BY on every leaderboard query, which is far slower at this update frequency."
-  - task: "Scenario 2: A hospital system stores patient medical records. Each record includes demographics, visit history, prescriptions, lab results, and insurance claims. Records must be queryable by patient, date range, diagnosis code, and prescribing doctor. Incorrect data could endanger lives."
-    hint: "Think about the consistency and integrity requirements, and the need for complex cross-entity queries."
-    answer: "PostgreSQL (relational). Medical records require ACID transactions, strict data integrity via foreign keys and constraints, and complex cross-entity queries (find all patients prescribed drug X by doctor Y in date range Z). The regulatory environment demands auditability and strong consistency. The query patterns are relational in nature - relationships between patients, doctors, prescriptions, and diagnoses are central to the data model."
-  - task: "Scenario 3: A social platform needs to show friend-of-friend recommendations, detect fake account clusters, and display the shortest connection path between any two users. The network has 50 million users with an average of 200 connections each."
-    hint: "Think about what operations involve traversing many levels of connections."
-    answer: "Neo4j (graph database). Friend-of-friend is a 2-hop traversal. Shortest path is a native graph algorithm. Detecting fake account clusters uses community detection algorithms. These are all graph problems. In a relational database, a 3-hop connection query on 50 million users with 200 connections each would require self-JOINing a 10-billion-row edges table multiple times - this would be extremely slow. Neo4j stores relationships as direct pointers, making each hop a constant-time operation."
-  - task: "Scenario 4: An IoT platform ingests telemetry from 500,000 sensors, each reporting temperature, humidity, and pressure every 10 seconds. Data must be queryable by sensor ID and time range. Total write throughput is 150,000 writes per second."
-    hint: "Think about what database type is designed for high-volume time-series writes with partition-key-based reads."
-    answer: "Apache Cassandra (wide-column store). The partition key is the sensor ID, and the clustering key is the timestamp, giving efficient range scans per sensor. Cassandra's architecture handles 150K+ writes/sec by distributing across a cluster with no single bottleneck. The data model is naturally append-heavy with reads by partition key and time range - exactly what Cassandra optimizes for. The data is non-transactional (a slightly stale sensor reading has no consequence), so eventual consistency is acceptable."
-```
 
+  **Questions**
+
+  1. A real-time multiplayer game needs a leaderboard showing the top 100 players globally, updated on every score change. Peak load is 50,000 score updates per second. Players query their rank and the top-N list.
+
+  2. A hospital system stores patient medical records. Each record includes demographics, visit history, prescriptions, lab results, and insurance claims. Records must be queryable by patient, date range, diagnosis code, and prescribing doctor. Incorrect data could endanger lives.
+
+  3. A social platform needs to show friend-of-friend recommendations, detect fake account clusters, and display the shortest connection path between any two users. The network has 50 million users with an average of 200 connections each.
+
+  4. An IoT platform ingests telemetry from 500,000 sensors, each reporting temperature, humidity, and pressure every 10 seconds. Data must be queryable by sensor ID and time range. Total write throughput is 150,000 writes per second (one write per metric).
+hints:
+  - "Question 1: Think about what data structure naturally supports ranked ordering with fast inserts and lookups."
+  - "Question 2: Think about the consistency and integrity requirements, and the need for complex cross-entity queries."
+  - "Question 3: Think about what operations involve traversing many levels of connections."
+  - "Question 4: Think about what database type is designed for high-volume time-series writes with partition-key-based reads."
+solution: |
+  **Question 1**
+
+  Redis with sorted sets. The ZADD command inserts/updates a score in O(log N), `ZRANGE key 0 99 REV` retrieves the top 100 in O(log N + M), where M is the number of entries returned, and ZREVRANK returns a player's position in O(log N). Redis handles 50K+ operations per second easily from memory. A relational database would require ORDER BY on every leaderboard query, which is far slower at this update frequency.
+
+  **Question 2**
+
+  PostgreSQL (relational). Medical records require ACID transactions, strict data integrity via foreign keys and constraints, and complex cross-entity queries (find all patients prescribed drug X by doctor Y in date range Z). The regulatory environment demands auditability and strong consistency. The query patterns are relational in nature - relationships between patients, doctors, prescriptions, and diagnoses are central to the data model.
+
+  **Question 3**
+
+  Neo4j (graph database). Friend-of-friend is a 2-hop traversal. Shortest path is a native graph algorithm. Detecting fake account clusters uses community detection algorithms. These are all graph problems. In a relational database, a 3-hop connection query on 50 million users with 200 connections each would require self-JOINing a 10-billion-row edges table multiple times - this would be extremely slow. Neo4j stores relationships as direct pointers, making each hop a constant-time operation.
+
+  **Question 4**
+
+  Apache Cassandra (wide-column store). The partition key is the sensor ID plus a time bucket such as the day, which keeps partitions from growing without limit, and the clustering key is the timestamp, giving efficient range scans per sensor. Cassandra's architecture handles 150K+ writes/sec by distributing across a cluster with no single bottleneck. The data model is naturally append-heavy with reads by partition key and time range - exactly what Cassandra optimizes for. The data is non-transactional (a slightly stale sensor reading has no consequence), so eventual consistency is acceptable.
+````
 ---
 
 ## Further Reading

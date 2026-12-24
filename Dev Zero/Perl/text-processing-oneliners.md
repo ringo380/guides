@@ -18,7 +18,7 @@ tags:
 
 ## Perl on the Command Line
 
-**Version:** 1.1
+**Version:** 1.2
 **Year:** 2026
 
 ---
@@ -629,8 +629,8 @@ solution: |
 ```
 
 ```command-builder
-base: perl
-description: Build a Perl one-liner with common flags for text processing
+base: "perl"
+description: "Build a Perl one-liner with common flags for text processing"
 options:
   - flag: "-e"
     type: text
@@ -645,31 +645,43 @@ options:
       - ["-n", "Read loop without auto-print (-n)"]
       - ["-p", "Read loop with auto-print (-p)"]
       - ["", "No loop (process arguments or generate output)"]
-  - flag: "-l"
-    type: toggle
-    label: "Auto-chomp and add newlines (-l)"
+  - flag: ""
+    type: select
+    label: "Auto-chomp and add newlines"
     explanation: "Strip newline from input, add newline to output. Useful with -n."
-  - flag: "-a"
-    type: toggle
-    label: "Autosplit into @F (-a)"
+    choices:
+      - ["", "No"]
+      - ["-l", "-l"]
+  - flag: ""
+    type: select
+    label: "Autosplit into @F"
     explanation: "Split each input line on whitespace into @F array."
-  - flag: "-F"
-    type: text
+    choices:
+      - ["", "No"]
+      - ["-a", "-a"]
+  - flag: ""
+    type: select
     label: "Field separator"
-    explanation: "Custom split pattern for -a mode (e.g., : or , or '/\\t/')"
-    placeholder: ":"
-  - flag: "-i"
-    type: text
-    label: "In-place edit extension"
-    explanation: "Edit files in place. Provide backup extension (e.g., .bak) or leave empty for no backup."
-    placeholder: ".bak"
+    explanation: "Split on something other than whitespace. There must be no space between -F and the pattern. Use it with autosplit."
+    choices:
+      - ["", "Whitespace (the default)"]
+      - ["-F:", "Colon (-F:)"]
+      - ["-F,", "Comma (-F,)"]
+      - ["-F'\\t'", "Tab (-F'\\t')"]
+  - flag: ""
+    type: select
+    label: "In-place editing"
+    explanation: "Edit the files directly instead of printing to stdout. Use it with -p, or with -n and your own print."
+    choices:
+      - ["", "No, print to stdout"]
+      - ["-i.bak", "Edit in place, keep a .bak backup"]
+      - ["-i", "Edit in place, no backup"]
   - flag: ""
     type: text
     label: "Input file(s)"
     explanation: "File or files to process. Leave empty for STDIN."
     placeholder: "access.log"
 ```
-
 ```exercise
 title: CSV-to-JSON Converter One-Liner
 difficulty: intermediate

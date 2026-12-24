@@ -90,4 +90,12 @@ describe("Code Walkthrough Component", () => {
     const header = container.querySelector(".interactive-header");
     expect(header).toBeTruthy();
   });
+
+  it("shows the description only when there is one", () => {
+    const render = window.RunbookComponents["code-walkthrough"];
+    render(container, WALKTHROUGH_CONFIG);
+    expect(container.querySelector(".component-description")).toBeNull();
+    render(container, { ...WALKTHROUGH_CONFIG, description: "A tiny script." });
+    expect(container.querySelector(".component-description").textContent).toBe("A tiny script.");
+  });
 });

@@ -452,8 +452,8 @@ pg_basebackup -D /backup/pg_base -Fp -Xs -P
 # Stop PostgreSQL
 systemctl stop postgresql
 
-# Replace the data directory with the backup
-rm -rf /var/lib/postgresql/16/main
+# Keep the old data directory, then put the backup in its place
+mv /var/lib/postgresql/16/main /var/lib/postgresql/16/main.before-recovery
 cp -a /backup/pg_base /var/lib/postgresql/16/main
 
 # Configure recovery target
@@ -470,13 +470,15 @@ chown -R postgres:postgres /var/lib/postgresql/16/main
 systemctl start postgresql
 ```
 
+Keep `main.before-recovery` until you have checked the result. Its `pg_wal` directory may hold recent segments that were never archived. If you need them to reach your target time, empty the restored `pg_wal` and copy them in before you start PostgreSQL.
+
 PostgreSQL replays archived WAL segments using `restore_command` until it reaches `recovery_target_time`, then pauses (because `recovery_target_action = pause` is the default). After verifying the data, promote the cluster out of recovery into normal read-write operation:
 
 ```sql
 SELECT pg_promote();
 ```
 
-`pg_wal_replay_resume()` only un-pauses replay during recovery; it does not exit recovery. Use it if you set an earlier target than intended and want to resume replaying through more WAL before promoting.
+When recovery is paused at its target, `pg_wal_replay_resume()` also ends recovery and opens the server for writes. If you stopped too early, do not run either command. Shut the server down, set a later `recovery_target_time`, and start it again.
 
 ```terminal
 title: Point-in-Time Recovery with MySQL Binary Logs
@@ -779,35 +781,61 @@ aws s3 cp /backup/mysql/monthly/ s3://mycompany-db-backups/monthly/ \
 
 ## Backup Strategy Design
 
-```exercise
-title: Design a Backup Strategy
-type: scenario
+````exercise
+title: "Design a Backup Strategy"
 scenario: |
   You manage a PostgreSQL 16 database for an e-commerce platform:
   - Database size: 80 GB and growing 2 GB/month
   - Transaction volume: ~5,000 transactions/day
   - RPO: maximum 15 minutes of data loss
   - RTO: restore within 1 hour
-  - Compliance: PCI DSS (1-year retention for financial data)
+  - Compliance: company policy keeps financial records for 1 year. PCI DSS requires 12 months of audit logs and as little stored card data as possible
   - Budget: moderate (can afford separate backup server but not enterprise solutions)
   - Current setup: no backups (you inherited this)
 
   Design a complete backup strategy covering tools, schedules, retention, verification, and PITR.
-tasks:
-  - task: "Which backup tools would you use and why? Consider both logical and physical backups."
-    hint: "Think about the RPO and RTO requirements. Which backup type meets the 1-hour RTO for 80 GB? How do you achieve 15-minute RPO?"
-    answer: "Use pg_basebackup for physical backups (meets 1-hour RTO since physical restores are fast for 80 GB). Use pg_dump -Fc for logical backups as a secondary portable copy. Enable WAL archiving with archive_command to meet the 15-minute RPO through continuous log shipping. Use pg_dumpall --globals-only to capture roles."
-  - task: "Define the backup schedule and retention policy."
-    hint: "Apply GFS rotation. Consider PCI DSS requirements and the 15-minute RPO."
-    answer: "Daily: pg_basebackup at 2 AM, retain 14 days. Weekly: promote Sunday backup to weekly, retain 5 weeks. Monthly: promote first-of-month backup to monthly, retain 13 months (PCI DSS). Continuous: WAL archiving (every completed WAL segment, typically every few minutes under load). Daily: pg_dump -Fc at 3 AM as secondary logical backup, retain 7 days. pg_dumpall --globals-only daily."
-  - task: "How would you verify backups and set up monitoring?"
-    hint: "Automated verification is essential. What would you check?"
-    answer: "Weekly automated restore of the latest pg_basebackup to a test instance. Run validation queries comparing row counts against production. Checksum verification (sha256sum) after backup and after any transfer. Monitor WAL archiving lag (if archive_command fails, PITR breaks). Set up alerting for backup script failures via exit codes and log monitoring. Test PITR recovery quarterly by restoring to a random point in the past week."
-  - task: "Document the PITR recovery procedure for a scenario where someone accidentally dropped a table at 14:30 today."
-    hint: "Walk through each step from the last backup to recovery."
-    answer: "1. Stop the application to prevent further writes. 2. Copy the current data directory as a safety net. 3. Restore the most recent pg_basebackup (2 AM today). 4. Configure recovery: set restore_command to copy from WAL archive, set recovery_target_time to '2026-02-19 14:29:59'. 5. Create recovery.signal. 6. Start PostgreSQL and let it replay WAL. 7. Verify the table exists and data looks correct. 8. Run SELECT pg_wal_replay_resume() to promote to normal mode. 9. Re-enable the application."
-```
 
+  **Questions**
+
+  1. Which backup tools would you use and why? Consider both logical and physical backups.
+
+  2. Define the backup schedule and retention policy.
+
+  3. How would you verify backups and set up monitoring?
+
+  4. Document the PITR recovery procedure for a scenario where someone accidentally dropped a table at 14:30 today.
+hints:
+  - "Question 1: Think about the RPO and RTO requirements. Which backup type meets the 1-hour RTO for 80 GB? How do you achieve 15-minute RPO?"
+  - "Question 2: Apply GFS rotation. Consider the 1-year policy and the 15-minute RPO."
+  - "Question 3: Automated verification is essential. What would you check?"
+  - "Question 4: Walk through each step from the last backup to recovery."
+solution: |
+  **Question 1**
+
+  Use `pg_basebackup` for physical backups (meets 1-hour RTO since physical restores are fast for 80 GB). Use `pg_dump -Fc` for logical backups as a secondary portable copy. Enable WAL archiving with `archive_command`, and set `archive_timeout` to 10 minutes or less. Without it, a quiet server can take hours to fill a WAL segment, and nothing is archived until it does, which would break the 15-minute RPO. Use `pg_dumpall --globals-only` to capture roles.
+
+  **Question 2**
+
+  Daily: `pg_basebackup` at 2 AM, retain 14 days. Weekly: promote Sunday backup to weekly, retain 5 weeks. Monthly: promote first-of-month backup to monthly, retain 13 months (1-year policy). Continuous: WAL archiving (every completed WAL segment, and at least every 10 minutes because of `archive_timeout`), kept at least as long as the oldest daily backup (14 days). Daily: `pg_dump -Fc` at 3 AM as secondary logical backup, retain 7 days. `pg_dumpall --globals-only` daily.
+
+  **Question 3**
+
+  Weekly automated restore of the latest `pg_basebackup` to a test instance. Run validation queries comparing row counts against production. Checksum verification (`sha256sum`) after backup and after any transfer. Monitor WAL archiving lag (if `archive_command` fails, PITR breaks). Set up alerting for backup script failures via exit codes and log monitoring. Test PITR recovery quarterly by restoring to a random point in the past week.
+
+  **Question 4**
+
+  1. Stop the application, then stop PostgreSQL (`systemctl stop postgresql`).
+  2. Move the whole data directory somewhere safe. Its `pg_wal` may hold segments that were not archived yet.
+  3. Restore the 2 AM `pg_basebackup` as the new data directory. Empty its `pg_wal`, then copy in any unarchived segments from step 2.
+  4. Configure recovery: set `restore_command` to copy from the WAL archive, and set `recovery_target_time` to just before the drop, for example `'<today> 14:29:59-05'` with your UTC offset. Confirm the exact time in the server log first.
+  5. Create `recovery.signal`.
+  6. Start PostgreSQL and let it replay WAL.
+  7. Verify the table exists and data looks correct.
+  8. Run `SELECT pg_promote()` to end recovery. This is needed because `recovery_target_action` defaults to `pause`.
+  9. Re-enable the application.
+
+  This returns the whole server to 14:29:59, so later orders are lost. If other tables kept taking writes, recover on a separate instance instead, dump the lost table with `pg_dump`, and load it into production.
+````
 ---
 
 ## Further Reading

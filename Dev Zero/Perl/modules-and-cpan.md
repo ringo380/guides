@@ -17,7 +17,7 @@ tags:
 
 ## Code Organization and the Perl Ecosystem
 
-**Version:** 1.1
+**Version:** 1.2
 **Year:** 2026
 
 ---
@@ -709,42 +709,53 @@ solution: |
 ## cpanm Command Builder
 
 ```command-builder
-base: cpanm
-description: Build a cpanm command to install Perl modules from CPAN
+base: "cpanm"
+description: "Build a cpanm command to install Perl modules from CPAN"
 options:
   - flag: ""
-    type: text
-    label: "Module name"
-    explanation: "The CPAN module to install (e.g., JSON::XS, Moose, DBI)"
-    placeholder: "Module::Name"
-  - flag: "--notest"
-    type: flag
+    type: select
     label: "Skip tests"
     explanation: "Do not run the module's test suite during installation. Faster but less safe - you skip verification that the module works on your system."
+    choices:
+      - ["", "No"]
+      - ["--notest", "--notest"]
   - flag: "-l"
     type: text
     label: "Local lib path"
     explanation: "Install into a specific directory instead of the system or user default (e.g., ~/perl5 or ./local)"
     placeholder: "~/perl5"
-  - flag: "--installdeps"
-    type: flag
+  - flag: ""
+    type: select
     label: "Install deps only"
-    explanation: "Read the cpanfile in the current directory and install its dependencies rather than a named module"
-  - flag: "-n"
-    type: flag
+    explanation: "Read the cpanfile in the current directory and install its dependencies. Leave the module name empty."
+    choices:
+      - ["", "No"]
+      - ["--installdeps .", "--installdeps ."]
+  - flag: ""
+    type: select
     label: "Force install"
-    explanation: "Install even if tests fail. Use with caution - a failing test suite may indicate real problems."
+    explanation: "Install even if tests fail, and reinstall if the module is already there. Use with caution - a failing test suite may indicate real problems."
+    choices:
+      - ["", "No"]
+      - ["--force", "--force"]
   - flag: "--mirror"
     type: text
     label: "CPAN mirror URL"
     explanation: "Use a specific CPAN mirror instead of the default. Useful behind firewalls or for faster regional mirrors."
     placeholder: "https://cpan.metacpan.org/"
-  - flag: "-v"
-    type: flag
+  - flag: ""
+    type: select
     label: "Verbose output"
     explanation: "Show detailed build and test output instead of the default quiet mode"
+    choices:
+      - ["", "No"]
+      - ["-v", "-v"]
+  - flag: ""
+    type: text
+    label: "Module name"
+    explanation: "The CPAN module to install (e.g., JSON::XS, Moose, DBI)"
+    placeholder: "Module::Name"
 ```
-
 ---
 
 ## Quick Reference

@@ -691,26 +691,80 @@ ORDER BY table_schema, table_name;
 
 The `information_schema` is portable across SQL databases, but it is slower than querying `pg_catalog` directly because it uses complex views. For PostgreSQL-specific metadata (like tablespace, storage parameters, or toast tables), you need the `pg_catalog` tables.
 
-```exercise
-title: PostgreSQL Catalog Exploration
-type: scenario
+````exercise
+title: "PostgreSQL Catalog Exploration"
 scenario: |
   You are a database administrator who just inherited a PostgreSQL database called `webapp`. You need to assess the current state of the database before making any changes. Using system catalogs and psql meta-commands, answer the following questions about the database.
-tasks:
-  - task: "Write a query to find all tables in the public schema that have more than 10,000 estimated rows, showing the table name, estimated row count, and whether autovacuum has ever run on them."
-    hint: "Combine pg_class for row estimates with pg_stat_user_tables for autovacuum information."
-    answer: "SELECT c.relname, c.reltuples::bigint AS estimated_rows, s.last_autovacuum FROM pg_class c JOIN pg_stat_user_tables s ON c.relname = s.relname WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.reltuples > 10000 ORDER BY c.reltuples DESC;"
-  - task: "Write a query to find tables with a high ratio of sequential scans to index scans, which might indicate missing indexes."
-    hint: "Use pg_stat_user_tables. Compare seq_scan and idx_scan columns. Filter out tables with no scans at all."
-    answer: "SELECT relname, seq_scan, idx_scan, CASE WHEN idx_scan > 0 THEN round(seq_scan::numeric / idx_scan, 2) ELSE NULL END AS seq_to_idx_ratio FROM pg_stat_user_tables WHERE seq_scan + idx_scan > 0 ORDER BY seq_scan DESC;"
-  - task: "Write a query to identify connections that have been idle in transaction for more than 5 minutes."
-    hint: "Use pg_stat_activity. Filter on state and compare the current time to xact_start or state_change."
-    answer: "SELECT pid, usename, datname, state, query, age(now(), state_change) AS idle_duration FROM pg_stat_activity WHERE state = 'idle in transaction' AND now() - state_change > interval '5 minutes' ORDER BY state_change;"
-  - task: "Write the psql meta-command to describe all indexes on a table called 'orders', then write the equivalent SQL query using pg_catalog."
-    hint: "The psql meta-command is a single backslash command. For the SQL equivalent, query pg_index joined with pg_class."
-    answer: "The psql command is: \\di+ public.orders* (or \\d orders to see indexes as part of the table description). The SQL equivalent: SELECT i.relname AS index_name, ix.indisunique, ix.indisprimary, pg_get_indexdef(ix.indexrelid) AS definition FROM pg_index ix JOIN pg_class i ON i.oid = ix.indexrelid WHERE ix.indrelid = 'orders'::regclass ORDER BY i.relname;"
-```
 
+  **Questions**
+
+  1. Write a query to find all tables in the public schema that have more than 10,000 estimated rows, showing the table name, estimated row count, and whether autovacuum has ever run on them.
+
+  2. Write a query to find tables with a high ratio of sequential scans to index scans, which might indicate missing indexes.
+
+  3. Write a query to identify connections that have been idle in transaction for more than 5 minutes.
+
+  4. Write the psql meta-command to describe all indexes on a table called 'orders', then write the equivalent SQL query using pg_catalog.
+hints:
+  - "Question 1: Combine pg_class for row estimates with pg_stat_user_tables for autovacuum information."
+  - "Question 2: Use pg_stat_user_tables. Compare seq_scan and idx_scan columns. Filter out tables with no scans at all."
+  - "Question 3: Use pg_stat_activity. Filter on state and compare the current time to xact_start or state_change."
+  - "Question 4: The psql meta-command is a single backslash command. For the SQL equivalent, query pg_index joined with pg_class."
+solution: |
+  **Question 1**
+
+  ```sql
+  SELECT c.relname,
+         c.reltuples::bigint AS estimated_rows,
+         s.last_autovacuum
+  FROM pg_class c
+  JOIN pg_stat_user_tables s ON s.relid = c.oid
+  WHERE c.relnamespace = 'public'::regnamespace
+    AND c.relkind = 'r'
+    AND c.reltuples > 10000
+  ORDER BY c.reltuples DESC;
+  ```
+
+  A `last_autovacuum` of NULL means autovacuum has not run on that table since statistics were last reset.
+
+  **Question 2**
+
+  ```sql
+  SELECT relname, seq_scan, idx_scan,
+         round(seq_scan::numeric / NULLIF(idx_scan, 0), 2) AS seq_to_idx_ratio
+  FROM pg_stat_user_tables
+  WHERE seq_scan + COALESCE(idx_scan, 0) > 0
+  ORDER BY seq_scan DESC;
+  ```
+
+  `idx_scan` is NULL for a table that has no indexes at all. Without `COALESCE`, the query would leave out exactly those tables. Small tables often use sequential scans on purpose, so check the table size before you add an index.
+
+  **Question 3**
+
+  ```sql
+  SELECT pid, usename, datname, state, query,
+         age(now(), state_change) AS idle_duration
+  FROM pg_stat_activity
+  WHERE state = 'idle in transaction'
+    AND now() - state_change > interval '5 minutes'
+  ORDER BY state_change;
+  ```
+
+  **Question 4**
+
+  In psql, `\d orders` describes the table and lists its indexes. The SQL equivalent for the indexes:
+
+  ```sql
+  SELECT i.relname AS index_name,
+         ix.indisunique,
+         ix.indisprimary,
+         pg_get_indexdef(ix.indexrelid) AS definition
+  FROM pg_index ix
+  JOIN pg_class i ON i.oid = ix.indexrelid
+  WHERE ix.indrelid = 'orders'::regclass
+  ORDER BY i.relname;
+  ```
+````
 ---
 
 ## Further Reading

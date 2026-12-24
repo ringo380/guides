@@ -720,12 +720,12 @@ Real schema design involves trade-offs. Here is a summary of the key decisions a
 | `ENUM` vs `CHECK` | `ENUM` type | `VARCHAR` + `CHECK` | MySQL with stable small sets | PostgreSQL, or sets that may grow |
 | `CASCADE` vs `RESTRICT` | `ON DELETE CASCADE` | `ON DELETE RESTRICT` | Child rows meaningless without parent | Child rows should block parent deletion |
 
-```exercise
-title: Normalize a Flat Table
-type: scenario
+````exercise
+title: "Normalize a Flat Table"
 scenario: |
   You have inherited a flat "course registration" table used by a university system. Here is the current structure:
 
+  ```text
   | student_id | student_name | student_email         | course_code | course_title          | professor      | professor_email        | grade | semester    |
   |------------|-------------|-----------------------|-------------|----------------------|----------------|------------------------|-------|-------------|
   | 101        | Alice Wang  | alice@university.edu  | CS101       | Intro to CS          | Dr. Smith      | smith@university.edu   | A     | Fall 2025   |
@@ -733,23 +733,37 @@ scenario: |
   | 102        | Bob Chen    | bob@university.edu    | CS101       | Intro to CS          | Dr. Smith      | smith@university.edu   | B     | Fall 2025   |
   | 103        | Carol Davis | carol@university.edu  | CS101       | Intro to CS          | Dr. Smith      | smith@university.edu   | A-    | Spring 2026 |
   | 103        | Carol Davis | carol@university.edu  | MATH201     | Linear Algebra       | Dr. Jones      | jones@university.edu   | A     | Spring 2026 |
+  ```
 
   This table has redundancy problems:
   - Alice's name and email are repeated for each course she takes
   - CS101's title and professor are repeated for each student enrolled
   - Dr. Smith's email is repeated for every student in every course they teach
-tasks:
-  - task: "Identify which normal forms this table violates and what the specific violations are."
-    hint: "Look at the composite primary key (student_id, course_code, semester). Which non-key columns depend on only part of this key? Which non-key columns depend on other non-key columns?"
-    answer: "The table violates 2NF because student_name and student_email depend only on student_id (not the full key), and course_title, professor, and professor_email depend only on course_code (not the full key). It also violates 3NF because professor_email depends on professor, which is not part of any key - it is a transitive dependency through a non-key column."
-  - task: "Decompose this into a set of normalized tables (at least 3NF). List each table with its columns and primary key."
-    hint: "Each fact should be stored exactly once. Students, courses, professors, and enrollments should each have their own table. Think about which columns belong to which entity."
-    answer: "Four tables: (1) students(student_id PK, student_name, student_email), (2) professors(professor_id PK, professor_name, professor_email), (3) courses(course_code PK, course_title, professor_id FK), (4) enrollments(student_id FK, course_code FK, semester, grade, PRIMARY KEY(student_id, course_code, semester)). Student data is stored once per student. Course data is stored once per course. Professor data is stored once per professor. Enrollment connects them with the grade for that specific student-course-semester combination."
-  - task: "Draw out the relationships between your normalized tables: what is the cardinality of each relationship?"
-    hint: "Think about how many courses a professor teaches, how many students enroll in a course, and how a student can take the same course in different semesters."
-    answer: "Professor to Course is one-to-many (one professor teaches multiple courses, each course has one professor). Student to Enrollment is one-to-many (one student has many enrollments). Course to Enrollment is one-to-many (one course has many enrollments). The enrollments table resolves the many-to-many between students and courses, with semester as part of the key to allow retakes."
-```
 
+  **Questions**
+
+  1. Identify which normal forms this table violates and what the specific violations are.
+
+  2. Decompose this into a set of normalized tables (at least 3NF). List each table with its columns and primary key.
+
+  3. Draw out the relationships between your normalized tables: what is the cardinality of each relationship?
+hints:
+  - "Question 1: Look at the composite primary key (student_id, course_code, semester). Which non-key columns depend on only part of this key? Which non-key columns depend on other non-key columns?"
+  - "Question 2: Each fact should be stored exactly once. Students, courses, professors, and enrollments should each have their own table. Think about which columns belong to which entity."
+  - "Question 3: Think about how many courses a professor teaches, how many students enroll in a course, and how a student can take the same course in different semesters."
+solution: |
+  **Question 1**
+
+  The table violates 2NF because student_name and student_email depend only on student_id (not the full key), and course_title, professor, and professor_email depend only on course_code (not the full key). It also violates 3NF because professor_email depends on professor, which is not part of any key - it is a transitive dependency through a non-key column.
+
+  **Question 2**
+
+  Four tables: (1) students(student_id PK, student_name, student_email), (2) professors(professor_id PK, professor_name, professor_email), (3) courses(course_code PK, course_title, professor_id FK), (4) enrollments(student_id FK, course_code FK, semester, grade, PRIMARY KEY(student_id, course_code, semester)). Student data is stored once per student. Course data is stored once per course. Professor data is stored once per professor. Enrollment connects them with the grade for that specific student-course-semester combination.
+
+  **Question 3**
+
+  Professor to Course is one-to-many (one professor teaches multiple courses, each course has one professor). Student to Enrollment is one-to-many (one student has many enrollments). Course to Enrollment is one-to-many (one course has many enrollments). The enrollments table resolves the many-to-many between students and courses, with semester as part of the key to allow retakes.
+````
 ---
 
 ## Further Reading

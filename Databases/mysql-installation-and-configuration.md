@@ -697,29 +697,58 @@ You now have the pieces: a running MySQL installation, a configuration file tune
 
 The configuration choices in this guide are conservative defaults that work well for most workloads. As your data grows and your query patterns become clear, the [MySQL Performance & Optimization](mysql-performance.md) guide covers the tools and techniques for measuring what needs tuning and adjusting these settings based on real data rather than guesswork.
 
-```exercise
+````exercise
 title: "Configure MySQL for a New Application"
-type: scenario
 scenario: |
   You are setting up MySQL 8.0 on a dedicated server with 16 GB of RAM for a new web application.
   The application is a content management system that stores articles, user profiles, and media metadata.
   It handles approximately 500 concurrent users during peak traffic.
   Your tasks are to write the critical my.cnf settings, create the application database and user, and verify the configuration.
-tasks:
-  - task: "What value should you set for innodb_buffer_pool_size on this 16 GB server?"
-    hint: "The general guideline is 50-70% of total RAM for a dedicated database server."
-    answer: "8G to 11G (for example, innodb_buffer_pool_size = 10G). On a 16 GB server dedicated to MySQL, 50-70% gives you 8-11 GB. Leaving 5-8 GB for the OS, connection buffers, and other MySQL memory structures."
-  - task: "Write the character set and collation settings for the [mysqld] section that ensure full Unicode support."
-    hint: "MySQL's 'utf8' is not real UTF-8. You need the 4-byte variant."
-    answer: "character_set_server = utf8mb4 and collation_server = utf8mb4_0900_ai_ci. This ensures every new database and table inherits proper Unicode support unless explicitly overridden."
-  - task: "Write a CREATE USER and GRANT statement that gives the application the minimum privileges it needs for CRUD operations on a database called cmsdb."
-    hint: "CRUD means Create, Read, Update, Delete - but in SQL those translate to specific privilege names."
-    answer: "CREATE USER 'cmsapp'@'10.0.0.%' IDENTIFIED BY 'strong_password'; GRANT SELECT, INSERT, UPDATE, DELETE ON cmsdb.* TO 'cmsapp'@'10.0.0.%'; The host mask should match your application server subnet. Do not grant ALL PRIVILEGES or administrative privileges like SUPER, FILE, or PROCESS."
-  - task: "What is the risk of setting innodb_flush_log_at_trx_commit = 0 instead of 1?"
-    hint: "Think about what happens to committed transactions if the server crashes."
-    answer: "With innodb_flush_log_at_trx_commit = 0, InnoDB flushes the log buffer to the redo log file approximately once per second, rather than at each transaction commit. If MySQL or the server crashes, you can lose up to one second of committed transactions. Setting 1 guarantees that every committed transaction is flushed to disk - full ACID durability."
-```
 
+  **Questions**
+
+  1. What value should you set for innodb_buffer_pool_size on this 16 GB server?
+
+  2. Write the character set and collation settings for the [mysqld] section that ensure full Unicode support.
+
+  3. Write a CREATE USER and GRANT statement that gives the application the minimum privileges it needs for CRUD operations on a database called cmsdb.
+
+  4. What is the risk of setting `innodb_flush_log_at_trx_commit = 0` instead of 1?
+hints:
+  - "Question 1: The general guideline is 50-70% of total RAM for a dedicated database server."
+  - "Question 2: MySQL's 'utf8' is not real UTF-8. You need the 4-byte variant."
+  - "Question 3: CRUD means Create, Read, Update, Delete - but in SQL those translate to specific privilege names."
+  - "Question 4: Think about what happens to committed transactions if the server crashes."
+solution: |
+  **Question 1**
+
+  8G to 11G (for example, innodb_buffer_pool_size = 10G). On a 16 GB server dedicated to MySQL, 50-70% gives you 8-11 GB. Leaving 5-8 GB for the OS, connection buffers, and other MySQL memory structures.
+
+  **Question 2**
+
+  ```ini
+  [mysqld]
+  character_set_server = utf8mb4
+  collation_server = utf8mb4_0900_ai_ci
+  ```
+
+  Every new database and table then gets proper Unicode support unless you override it.
+
+  **Question 3**
+
+  ```sql
+  CREATE USER 'cmsapp'@'10.0.0.%' IDENTIFIED BY 'strong_password';
+
+  GRANT SELECT, INSERT, UPDATE, DELETE
+      ON cmsdb.* TO 'cmsapp'@'10.0.0.%';
+  ```
+
+  Match the host mask to your application server's subnet. Do not grant `ALL PRIVILEGES`, or administrative privileges such as `SUPER`, `FILE`, or `PROCESS`.
+
+  **Question 4**
+
+  With `innodb_flush_log_at_trx_commit = 0`, InnoDB flushes the log buffer to the redo log file approximately once per second, rather than at each transaction commit. If MySQL or the server crashes, you can lose up to one second of committed transactions. Setting 1 guarantees that every committed transaction is flushed to disk - full ACID durability.
+````
 ---
 
 ## Further Reading

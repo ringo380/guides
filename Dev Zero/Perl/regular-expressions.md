@@ -17,7 +17,7 @@ tags:
 
 ## Pattern Matching and Text Transformation
 
-**Version:** 1.0
+**Version:** 1.1
 **Year:** 2026
 
 ---
@@ -733,7 +733,7 @@ $html =~ m/<div.*?<\/div>/s;
 
 ```command-builder
 base: "perl -pe"
-description: Build a Perl substitution one-liner for stream editing
+description: "Build a Perl substitution one-liner for stream editing"
 options:
   - flag: ""
     type: select
@@ -746,12 +746,14 @@ options:
       - ["'s/\\s+$//'", "Remove trailing whitespace"]
       - ["'s/\\t/    /g'", "Convert tabs to spaces"]
       - ["'s/(\\w+)/\\U$1/g'", "Convert all words to uppercase"]
-  - flag: "-i"
-    type: toggle
+  - flag: ""
+    type: select
     label: "In-place editing"
-    explanation: "Modify the file directly instead of printing to stdout. Use -i.bak to keep a backup."
+    explanation: "Modify the file directly instead of printing to stdout. The .bak form keeps a copy of the original."
     choices:
-      - [".bak", "Edit in-place with .bak backup"]
+      - ["", "No, print to stdout"]
+      - ["-i.bak", "Edit in place, keep a .bak backup"]
+      - ["-i", "Edit in place, no backup"]
   - flag: ""
     type: select
     label: "Input source"
@@ -761,7 +763,6 @@ options:
       - ["*.log", "All .log files"]
       - ["data.csv", "data.csv"]
 ```
-
 ---
 
 ## Lookahead and Lookbehind

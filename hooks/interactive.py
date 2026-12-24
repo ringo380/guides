@@ -31,6 +31,28 @@ FENCE_RE = re.compile(
 )
 
 
+# Every key the browser components read, plus "language" and "type", which only
+# document the block. Anything else would be dropped without the reader knowing.
+KNOWN_KEYS = {
+    "quiz": {"title", "question", "type", "options"},
+    "terminal": {"title", "scenario", "description", "prompt", "steps"},
+    "exercise": {"title", "difficulty", "scenario", "hints", "solution"},
+    "command-builder": {"base", "description", "options"},
+    "code-walkthrough": {"title", "description", "language", "code", "annotations"},
+}
+
+# The same for the entries of each component's main list.
+KNOWN_ITEM_KEYS = {
+    "quiz": ("options", {"text", "correct", "feedback"}),
+    "terminal": ("steps", {"command", "output", "narration"}),
+    "command-builder": (
+        "options",
+        {"flag", "type", "label", "placeholder", "explanation", "choices"},
+    ),
+    "code-walkthrough": ("annotations", {"line", "text"}),
+}
+
+
 def _is_text(value) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
@@ -58,6 +80,16 @@ def find_problems(fence_type: str, yaml_content: str) -> list[str]:
 
     problems = []
 
+    unknown = sorted(str(key) for key in set(config) - KNOWN_KEYS[fence_type])
+    if unknown:
+        problems.append(f"has keys that are never shown: {', '.join(unknown)}")
+    if fence_type in KNOWN_ITEM_KEYS:
+        list_key, known = KNOWN_ITEM_KEYS[fence_type]
+        items = _items(config, list_key)
+        unknown = sorted({str(key) for item in items for key in set(item) - known})
+        if unknown:
+            problems.append(f"'{list_key}' has keys that are never shown: {', '.join(unknown)}")
+
     if fence_type == "quiz":
         options = _items(config, "options")
         if not _is_text(config.get("question")):
@@ -76,10 +108,16 @@ def find_problems(fence_type: str, yaml_content: str) -> list[str]:
         # An empty command is allowed: it continues an interactive program.
         if any(not isinstance(step.get("command"), str) for step in steps):
             problems.append("every step needs a 'command'")
+        if not _is_text(config.get("title")) and not _is_text(config.get("scenario")):
+            problems.append("needs a 'title' or a 'scenario'")
 
     elif fence_type == "exercise":
+        if not _is_text(config.get("title")):
+            problems.append("needs a 'title'")
         if not _is_text(config.get("scenario")):
             problems.append("needs a 'scenario'")
+        if not _is_text(config.get("solution")):
+            problems.append("needs a 'solution'")
 
     elif fence_type == "command-builder":
         options = _items(config, "options")
@@ -87,6 +125,8 @@ def find_problems(fence_type: str, yaml_content: str) -> list[str]:
             problems.append("needs a 'base'")
         if not options:
             problems.append("needs a flat 'options' list")
+        if any(o.get("type") not in ("text", "select") for o in options):
+            problems.append("option 'type' must be text or select")
         if any(o.get("type") == "select" and not o.get("choices") for o in options):
             problems.append("every select option needs 'choices'")
 
