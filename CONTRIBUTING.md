@@ -199,7 +199,7 @@ options:
 ```
 ````
 
-The build fails if a component is missing a required field or uses a key that would not be shown. An exercise needs a `scenario` and a `solution`, a terminal needs a `title` or a `scenario`, and command builder options are `text` or `select`.
+The build fails if a component is missing a required field or uses a key that would not be shown. An exercise needs a `title`, a `scenario`, and a `solution`, a terminal needs a `title` or a `scenario`, and command builder options are `text` or `select`.
 
 ### Terminal
 

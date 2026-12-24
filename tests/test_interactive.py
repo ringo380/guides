@@ -189,7 +189,7 @@ options:
 VALID = {
     "quiz": QUIZ,
     "terminal": 'title: T\nsteps:\n  - command: ls\n    output: a\n  - command: ""\n    output: b',
-    "exercise": "scenario: Do the thing.\nsolution: Done.",
+    "exercise": "title: T\nscenario: Do the thing.\nsolution: Done.",
     "command-builder": 'base: ls\noptions:\n  - flag: ""\n    type: select\n    choices: [["-l", "Long"]]',
     "code-walkthrough": "code: |\n  one\n  two\nannotations:\n  - line: 2\n    text: Second.",
 }
@@ -210,7 +210,12 @@ BROKEN = [
     ("quiz", "", "empty"),
     ("terminal", "steps:\n  - command: ls", "'title' or a 'scenario'"),
     ("exercise", "scenario: S\nsolution: S\ntasks:\n  - task: T", "never shown: tasks"),
-    ("exercise", "scenario: S", "solution"),
+    ("exercise", "title: T\nscenario: S", "needs a 'solution'"),
+    ("exercise", "scenario: S\nsolution: S", "needs a 'title'"),
+    ("quiz", QUIZ + "\n    explanation: E", "never shown: explanation"),
+    ("terminal", "title: T\nsteps:\n  - command: ls\n    note: N", "never shown: note"),
+    ("command-builder", "base: ls\noptions:\n  - type: text\n    hint: H", "never shown: hint"),
+    ("code-walkthrough", "code: one\nannotations:\n  - line: 1\n    note: N", "never shown: note"),
     ("command-builder", "base: ls\noptions:\n  - flag: -a\n    type: toggle", "text or select"),
 ]
 

@@ -589,7 +589,7 @@ solution: |
 
   **Question 2**
 
-  A time-series database (like InfluxDB or TimescaleDB) for historical tracking data, or Redis with geospatial commands (GEOADD, GEORADIUS) for real-time 'where is my driver now' queries. The write pattern is high-frequency small updates, and the latest position is more important than full history for real-time display. Redis provides sub-millisecond reads for the current position. A time-series DB stores the historical trajectory for analytics.
+  A time-series database (like InfluxDB or TimescaleDB) for historical tracking data, or Redis with geospatial commands (GEOADD to update, GEOPOS for one driver, GEOSEARCH for nearby drivers) for real-time 'where is my driver now' queries. The write pattern is high-frequency small updates, and the latest position is more important than full history for real-time display. Redis provides sub-millisecond reads for the current position. A time-series DB stores the historical trajectory for analytics.
 
   **Question 3**
 

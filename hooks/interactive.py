@@ -41,6 +41,17 @@ KNOWN_KEYS = {
     "code-walkthrough": {"title", "description", "language", "code", "annotations"},
 }
 
+# The same for the entries of each component's main list.
+KNOWN_ITEM_KEYS = {
+    "quiz": ("options", {"text", "correct", "feedback"}),
+    "terminal": ("steps", {"command", "output", "narration"}),
+    "command-builder": (
+        "options",
+        {"flag", "type", "label", "placeholder", "explanation", "choices"},
+    ),
+    "code-walkthrough": ("annotations", {"line", "text"}),
+}
+
 
 def _is_text(value) -> bool:
     return isinstance(value, str) and bool(value.strip())
@@ -72,6 +83,12 @@ def find_problems(fence_type: str, yaml_content: str) -> list[str]:
     unknown = sorted(str(key) for key in set(config) - KNOWN_KEYS[fence_type])
     if unknown:
         problems.append(f"has keys that are never shown: {', '.join(unknown)}")
+    if fence_type in KNOWN_ITEM_KEYS:
+        list_key, known = KNOWN_ITEM_KEYS[fence_type]
+        items = _items(config, list_key)
+        unknown = sorted({str(key) for item in items for key in set(item) - known})
+        if unknown:
+            problems.append(f"'{list_key}' has keys that are never shown: {', '.join(unknown)}")
 
     if fence_type == "quiz":
         options = _items(config, "options")
@@ -95,6 +112,8 @@ def find_problems(fence_type: str, yaml_content: str) -> list[str]:
             problems.append("needs a 'title' or a 'scenario'")
 
     elif fence_type == "exercise":
+        if not _is_text(config.get("title")):
+            problems.append("needs a 'title'")
         if not _is_text(config.get("scenario")):
             problems.append("needs a 'scenario'")
         if not _is_text(config.get("solution")):

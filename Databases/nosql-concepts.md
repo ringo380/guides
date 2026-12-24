@@ -503,7 +503,7 @@ scenario: |
 
   3. A social platform needs to show friend-of-friend recommendations, detect fake account clusters, and display the shortest connection path between any two users. The network has 50 million users with an average of 200 connections each.
 
-  4. An IoT platform ingests telemetry from 500,000 sensors, each reporting temperature, humidity, and pressure every 10 seconds. Data must be queryable by sensor ID and time range. Total write throughput is 150,000 writes per second.
+  4. An IoT platform ingests telemetry from 500,000 sensors, each reporting temperature, humidity, and pressure every 10 seconds. Data must be queryable by sensor ID and time range. Total write throughput is 150,000 writes per second (one write per metric).
 hints:
   - "Question 1: Think about what data structure naturally supports ranked ordering with fast inserts and lookups."
   - "Question 2: Think about the consistency and integrity requirements, and the need for complex cross-entity queries."
@@ -512,7 +512,7 @@ hints:
 solution: |
   **Question 1**
 
-  Redis with sorted sets. The ZADD command inserts/updates a score in O(log N), ZREVRANGE retrieves the top-N in O(log N + N), and ZREVRANK returns a player's position in O(log N). Redis handles 50K+ operations per second easily from memory. A relational database would require ORDER BY on every leaderboard query, which is far slower at this update frequency.
+  Redis with sorted sets. The ZADD command inserts/updates a score in O(log N), `ZRANGE key 0 99 REV` retrieves the top 100 in O(log N + M), where M is the number of entries returned, and ZREVRANK returns a player's position in O(log N). Redis handles 50K+ operations per second easily from memory. A relational database would require ORDER BY on every leaderboard query, which is far slower at this update frequency.
 
   **Question 2**
 
@@ -524,7 +524,7 @@ solution: |
 
   **Question 4**
 
-  Apache Cassandra (wide-column store). The partition key is the sensor ID, and the clustering key is the timestamp, giving efficient range scans per sensor. Cassandra's architecture handles 150K+ writes/sec by distributing across a cluster with no single bottleneck. The data model is naturally append-heavy with reads by partition key and time range - exactly what Cassandra optimizes for. The data is non-transactional (a slightly stale sensor reading has no consequence), so eventual consistency is acceptable.
+  Apache Cassandra (wide-column store). The partition key is the sensor ID plus a time bucket such as the day, which keeps partitions from growing without limit, and the clustering key is the timestamp, giving efficient range scans per sensor. Cassandra's architecture handles 150K+ writes/sec by distributing across a cluster with no single bottleneck. The data model is naturally append-heavy with reads by partition key and time range - exactly what Cassandra optimizes for. The data is non-transactional (a slightly stale sensor reading has no consequence), so eventual consistency is acceptable.
 ````
 ---
 

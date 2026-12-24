@@ -154,6 +154,8 @@ systemctl stop mysql
 /etc/init.d/mysql stop
 ```
 
+On a cPanel server, first turn off monitoring for MySQL in WHM > Service Manager. Otherwise `chkservd` checks every few minutes and starts MySQL again. Turn monitoring back on when you finish.
+
 The goal is to prevent new writes from overwriting space in the data files that still contains recoverable data. Deleted data is marked as free space, and InnoDB will reuse it for new writes.
 
 ### Step 2: Back Up InnoDB Data Files
@@ -163,12 +165,12 @@ Create a working copy of your data files. All recovery work should happen agains
 ```bash
 mkdir /root/innodb.bak
 cd /var/lib/mysql
-dd if=ibdata1 of=ibdata1.recovery conv=noerror
+dd if=ibdata1 of=ibdata1.recovery bs=16k conv=noerror,sync
 cp ibdata1.recovery /root/innodb.bak/
 cp ib_logfile* /root/innodb.bak/
 ```
 
-The `dd` command with `conv=noerror` creates a copy even if there are read errors on disk, which is essential when dealing with filesystem-level corruption.
+With `conv=noerror,sync`, `dd` keeps copying past read errors and fills each unreadable block with zeros. The 16 KB block size matches the default InnoDB page size, so the pages after a bad block stay in the right place.
 
 ### Step 3: Back Up the Database Directory
 
@@ -679,7 +681,7 @@ flowchart TD
 ````exercise
 title: "PDRT Recovery Planning"
 scenario: |
-  You are a sysadmin on a cPanel server running MySQL 5.7 with innodb_file_per_table=ON. A developer accidentally ran `DELETE FROM orders WHERE status = 'pending'` without a WHERE clause on the date column, deleting 3 months of pending orders (approximately 50,000 rows). The developer noticed the mistake 2 minutes later and contacted you. MySQL is still running. The `orders` table still exists with its remaining data (completed and shipped orders are unaffected).
+  You are a sysadmin on a cPanel server running MySQL 5.7 with innodb_file_per_table=ON. A developer accidentally ran `DELETE FROM orders WHERE status = 'pending'` without a WHERE clause on the date column, deleting 3 months of pending orders (approximately 50,000 rows). The developer noticed the mistake 2 minutes later and contacted you. MySQL is still running. The `orders` table was created with `ROW_FORMAT=COMPACT`, and it still exists with its remaining data (completed and shipped orders are unaffected).
 
   Plan your recovery steps.
 
@@ -700,23 +702,24 @@ hints:
 solution: |
   **Question 1**
 
-  Stop MySQL immediately with `systemctl stop mysql`. The deleted rows are marked as free space in the .ibd file, and InnoDB will reuse those pages for new writes. Every second MySQL runs increases the chance of overwriting recoverable data.
+  Turn off monitoring for MySQL in WHM > Service Manager so `chkservd` does not restart it, then stop MySQL immediately with `systemctl stop mysql`. The deleted rows are marked as free space in the .ibd file, and InnoDB will reuse those pages for new writes. Every second MySQL runs increases the chance of overwriting recoverable data.
 
   **Question 2**
 
-  Back up the `.ibd` file of the `orders` table, its `.frm` file, and the system tablespace:
+  Back up the `.ibd` file of the `orders` table, its `.frm` file, the system tablespace, and the redo logs:
 
   ```bash
   mkdir /root/recovery
   cd /var/lib/mysql
-  dd if=ibdata1 of=/root/recovery/ibdata1.recovery conv=noerror
+  dd if=ibdata1 of=/root/recovery/ibdata1.recovery bs=16k conv=noerror,sync
+  cp -a ib_logfile* /root/recovery/
   cp -a ./mydb/orders.ibd /root/recovery/
   cp -a ./mydb/orders.frm /root/recovery/
   ```
 
   **Question 3**
 
-  Use `-5 -Df`: `-5` for MySQL 5.7 COMPACT format, `-D` to specifically target deleted rows (the rows you want to recover were DELETEd), and `-f` to specify the .ibd file path. Run against the backup copy: `./constraints_parser -5 -Df /root/recovery/orders.ibd`
+  Use `-5 -Df`: `-5` because this table uses the COMPACT row format (the MySQL 5.7 default is DYNAMIC, so check with `SHOW TABLE STATUS` before you stop MySQL), `-D` to specifically target deleted rows (the rows you want to recover were DELETEd), and `-f` to specify the .ibd file path. Run against the backup copy: `./constraints_parser -5 -Df /root/recovery/orders.ibd`
 
   **Question 4**
 
