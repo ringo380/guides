@@ -18,7 +18,7 @@ tags:
 
 ## Modern Perl Web Development
 
-**Version:** 1.1
+**Version:** 1.2
 **Year:** 2026
 
 ---
@@ -826,25 +826,20 @@ The `mojo generate` command creates boilerplate for Mojolicious projects:
 
 ```command-builder
 base: mojo generate
-description: Scaffold a Mojolicious project structure
+description: Scaffold a Mojolicious project and take the next step
 options:
   - flag: ""
     type: select
-    label: "Project type"
-    explanation: "Choose the type of project to generate"
+    label: "What to generate"
+    explanation: "The app generator turns the class name MyApp into a directory named my_app. The other generators do not need a follow-up step."
     choices:
-      - ["app MyApp", "Full MVC application with controllers, templates, and tests"]
-      - ["lite-app myapp.pl", "Single-file Lite application"]
-      - ["plugin MyPlugin", "Mojolicious plugin skeleton"]
-      - ["makefile", "Generate a Makefile.PL for distribution"]
-  - flag: ""
-    type: select
-    label: "Post-generation step"
-    explanation: "What to do after generating the project"
-    choices:
-      - ["&& cd MyApp && morbo script/my_app", "Start the development server"]
-      - ["&& cd MyApp && prove -l t/", "Run the generated tests"]
-      - ["&& cd MyApp && tree -L 2", "View the directory structure"]
+      - ["app MyApp", "Full app with controllers, templates, and tests"]
+      - ["app MyApp && cd my_app && morbo script/my_app", "Full app, then start the development server"]
+      - ["app MyApp && cd my_app && prove -l t/", "Full app, then run the generated tests"]
+      - ["app MyApp && cd my_app && find . -type f", "Full app, then list the generated files"]
+      - ["lite-app myapp.pl", "Single-file Lite app"]
+      - ["plugin MyPlugin", "Plugin skeleton"]
+      - ["makefile", "Makefile.PL for the app in the current directory"]
 ```
 
 ---
