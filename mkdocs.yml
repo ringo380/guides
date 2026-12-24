@@ -226,6 +226,7 @@ nav:
       - Dockerfile Best Practices: Docker/dockerfile-best-practices.md
       - Networking: Docker/networking.md
       - Volumes and Storage: Docker/volumes.md
+      - Security: Docker/security.md
   - Dev Zero:
       - Perl:
           - Index: Dev Zero/Perl/README.md

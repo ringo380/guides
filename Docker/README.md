@@ -1,5 +1,5 @@
 ---
-description: "Guides on Docker and containers, from images and the container lifecycle through Compose orchestration, production-ready Dockerfiles, container networking, and persistent storage."
+description: "Guides on Docker and containers, from images and the container lifecycle through Compose orchestration, production-ready Dockerfiles, container networking, persistent storage, and security hardening."
 ---
 # Docker and Containers
 
@@ -66,6 +66,18 @@ Docker is a platform for developing, shipping, and running applications in isola
 <span class="meta-time">35 min</span>
 </div>
 <p class="topic-card__description">Named volumes, bind mounts, and tmpfs mounts, permissions, backup and restore, storage drivers, and volume drivers.</p>
+</div>
+<span class="topic-card__check" aria-hidden="true">&#10003;</span>
+</a>
+<a class="topic-card" href="security/" data-guide="security" data-topic="Docker">
+<span class="topic-card__number">6</span>
+<div class="topic-card__body">
+<div class="topic-card__title">Docker Security</div>
+<div class="topic-card__meta">
+<span class="meta-difficulty meta-difficulty--advanced">Advanced</span>
+<span class="meta-time">50 min</span>
+</div>
+<p class="topic-card__description">Least-privilege containers, capabilities, seccomp, AppArmor, runtime secrets, rootless mode, and image scanning.</p>
 </div>
 <span class="topic-card__check" aria-hidden="true">&#10003;</span>
 </a>

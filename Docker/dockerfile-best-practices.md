@@ -1117,7 +1117,7 @@ scenario: |
   - Cache dependencies efficiently
   - Include a health check
 hints:
-  - "The DATABASE_URL contains a hardcoded password. Use environment variables at runtime (docker run -e) or an orchestrator's secret management instead of baking secrets into the image."
+  - "The DATABASE_URL contains a hardcoded password. Provide it at runtime, from a secret file or an orchestrator's secret management, instead of baking it into the image."
   - "The full python:3.13 base image includes compilers and development headers. Use it for building wheels, then switch to python:3.13-slim for the runtime stage."
   - "COPY . . before pip install means every code change reinstalls all dependencies. Copy requirements.txt first."
   - "curl, vim, and htop are debugging tools that increase attack surface. Remove them from the production image. If you need curl for a health check, use Python's urllib instead."
@@ -1166,7 +1166,7 @@ solution: |
 
   **What changed and why:**
   1. **Multi-stage build** - wheels are compiled in the full image, installed in slim. No compilers in production.
-  2. **No hardcoded secrets** - DATABASE_URL removed from the Dockerfile entirely. Pass it at runtime with `docker run -e DATABASE_URL=...` or through your orchestrator.
+  2. **No hardcoded secrets** - DATABASE_URL removed from the Dockerfile entirely. Provide it at runtime from a secret file or through your orchestrator. `docker run -e` works too, but anyone who can run `docker inspect` can read the value.
   3. **Dependency-first ordering** - requirements.txt is copied and installed before application code. Code changes do not trigger reinstallation.
   4. **No debugging tools** - curl, vim, and htop removed. Health check uses Python's stdlib.
   5. **Non-root user** - appuser with explicit UID/GID.
