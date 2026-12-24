@@ -364,7 +364,7 @@ options:
 title: VACUUM, ANALYZE, and Dead Tuple Monitoring
 steps:
   - command: "psql -U postgres -d myapp -c \"SELECT relname, n_live_tup, n_dead_tup, last_autovacuum FROM pg_stat_user_tables ORDER BY n_dead_tup DESC LIMIT 5;\""
-    output: |
+    output: |2
         relname     | n_live_tup | n_dead_tup |       last_autovacuum
       --------------+------------+------------+------------------------------
        orders       |    2384710 |     489230 | 2026-02-18 03:14:22.817+00
@@ -389,7 +389,7 @@ steps:
       ANALYZE
     narration: "Run ANALYZE to update planner statistics. PostgreSQL sampled 30,000 pages and used those to estimate the data distribution. Notice 0 dead rows - the VACUUM we just ran cleaned them up."
   - command: "psql -U postgres -d myapp -c \"SELECT relname, n_live_tup, n_dead_tup, last_vacuum, last_analyze FROM pg_stat_user_tables WHERE relname = 'orders';\""
-    output: |
+    output: |2
         relname  | n_live_tup | n_dead_tup |         last_vacuum          |        last_analyze
       -----------+------------+------------+------------------------------+------------------------------
        orders    |    2384710 |          0 | 2026-02-19 14:22:08.531+00   | 2026-02-19 14:22:15.812+00

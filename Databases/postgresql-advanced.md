@@ -263,7 +263,7 @@ steps:
       INSERT 0 8
     narration: "Create a small daily_sales table with two regions. This gives us data to partition and window over."
   - command: "psql -d analytics -c \"SELECT sale_date, region, amount, SUM(amount) OVER (PARTITION BY region ORDER BY sale_date) AS running_total FROM daily_sales ORDER BY region, sale_date;\""
-    output: |
+    output: |2
        sale_date  | region | amount | running_total
       ------------+--------+--------+---------------
        2024-01-01 | East   |    500 |           500
@@ -277,7 +277,7 @@ steps:
       (8 rows)
     narration: "PARTITION BY region restarts the running total for each region. Within each partition, ORDER BY sale_date accumulates the sum chronologically. East reaches 2300, West reaches 1550 - each computed independently."
   - command: "psql -d analytics -c \"SELECT sale_date, region, amount, RANK() OVER (PARTITION BY region ORDER BY amount DESC) AS rank, amount - LAG(amount) OVER (PARTITION BY region ORDER BY sale_date) AS day_over_day FROM daily_sales ORDER BY region, sale_date;\""
-    output: |
+    output: |2
        sale_date  | region | amount | rank | day_over_day
       ------------+--------+--------+------+--------------
        2024-01-01 | East   |    500 |    3 |
@@ -291,7 +291,7 @@ steps:
       (8 rows)
     narration: "Multiple window functions in one query. RANK orders by amount descending (700 is rank 1 in East). LAG computes day-over-day change (Jan 3 East jumped 400 from 300 to 700). The first row in each partition has NULL for day_over_day because there is no previous row."
   - command: "psql -d analytics -c \"SELECT sale_date, region, amount, AVG(amount) OVER (PARTITION BY region ORDER BY sale_date ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING) AS moving_avg FROM daily_sales WHERE region = 'East' ORDER BY sale_date;\""
-    output: |
+    output: |2
        sale_date  | region | amount |     moving_avg
       ------------+--------+--------+--------------------
        2024-01-01 | East   |    500 | 400.0000000000000000
@@ -414,7 +414,7 @@ steps:
       INSERT 0 3
     narration: "Create an events table with a JSONB payload column. Each event has a different structure - clicks have a page field, purchases have an amount field. This is a good JSONB use case because the schema varies by event type."
   - command: "psql -d appdb -c \"SELECT payload ->> 'type' AS event_type, payload #>> '{user,id}' AS user_id FROM events;\""
-    output: |
+    output: |2
        event_type | user_id
       ------------+---------
        click      | 1
@@ -423,7 +423,7 @@ steps:
       (3 rows)
     narration: "The ->> operator extracts a top-level key as text. The #>> operator navigates a path (user then id) and returns text. Use -> and #> instead if you need the result as JSONB for further operations."
   - command: "psql -d appdb -c \"SELECT payload ->> 'type' AS event_type, payload -> 'amount' AS amount FROM events WHERE payload @> '{\\\"type\\\": \\\"purchase\\\"}';\""
-    output: |
+    output: |2
        event_type | amount
       ------------+--------
        purchase   | 49.99

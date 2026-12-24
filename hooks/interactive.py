@@ -10,9 +10,14 @@ on a div element. The corresponding JS component picks it up on page load.
 """
 
 import json
+import logging
 import re
 
 import yaml
+
+# A child of the "mkdocs" logger, so `mkdocs build --strict` counts these warnings
+# and fails.
+log = logging.getLogger("mkdocs.hooks.interactive")
 
 FENCE_TYPES = ("quiz", "terminal", "command-builder", "exercise", "code-walkthrough")
 
@@ -24,6 +29,82 @@ FENCE_RE = re.compile(
     + r")\s*\n(.*?)\n\1\s*$",
     re.MULTILINE | re.DOTALL,
 )
+
+
+def _is_text(value) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _items(config: dict, key: str) -> list:
+    """Return config[key] as a list of dicts, or an empty list if it is not one."""
+    value = config.get(key)
+    if isinstance(value, list) and all(isinstance(item, dict) for item in value):
+        return value
+    return []
+
+
+def find_problems(fence_type: str, yaml_content: str) -> list[str]:
+    """Explain why a component would render empty or broken, if it would.
+
+    The browser components ignore keys they do not know, so a block written to
+    the wrong schema shows an empty box without any error.
+    """
+    try:
+        config = yaml.safe_load(yaml_content)
+    except yaml.YAMLError as error:
+        return [f"invalid YAML: {' '.join(str(error).split())}"]
+    if not isinstance(config, dict):
+        return ["the block is empty or is not a mapping"]
+
+    problems = []
+
+    if fence_type == "quiz":
+        options = _items(config, "options")
+        if not _is_text(config.get("question")):
+            problems.append("needs a 'question' (one quiz block per question)")
+        if len(options) < 2:
+            problems.append("needs at least two 'options'")
+        elif sum(option.get("correct") is True for option in options) != 1:
+            problems.append("needs exactly one option with 'correct: true'")
+        if any(not _is_text(o.get("text")) or not _is_text(o.get("feedback")) for o in options):
+            problems.append("every option needs 'text' and 'feedback'")
+
+    elif fence_type == "terminal":
+        steps = _items(config, "steps")
+        if not steps:
+            problems.append("needs 'steps'")
+        # An empty command is allowed: it continues an interactive program.
+        if any(not isinstance(step.get("command"), str) for step in steps):
+            problems.append("every step needs a 'command'")
+
+    elif fence_type == "exercise":
+        if not _is_text(config.get("scenario")):
+            problems.append("needs a 'scenario'")
+
+    elif fence_type == "command-builder":
+        options = _items(config, "options")
+        if not _is_text(config.get("base")):
+            problems.append("needs a 'base'")
+        if not options:
+            problems.append("needs a flat 'options' list")
+        if any(o.get("type") == "select" and not o.get("choices") for o in options):
+            problems.append("every select option needs 'choices'")
+
+    elif fence_type == "code-walkthrough":
+        code = config.get("code")
+        annotations = _items(config, "annotations")
+        if not _is_text(code):
+            problems.append("needs 'code'")
+        if not annotations:
+            problems.append("needs 'annotations'")
+        if _is_text(code):
+            last = len(code.rstrip("\n").split("\n"))
+            for annotation in annotations:
+                line = annotation.get("line")
+                if not isinstance(line, int) or not 1 <= line <= last:
+                    problems.append(f"annotation line {line} is outside the code (1-{last})")
+
+    return problems
 
 
 def _fence_to_html(match: re.Match) -> str:
@@ -60,6 +141,16 @@ def _fence_to_html(match: re.Match) -> str:
     )
 
 
-def on_page_markdown(markdown: str, **kwargs) -> str:
+def on_page_markdown(markdown: str, page=None, **kwargs) -> str:
     """MkDocs hook entry point: transform custom fences in page markdown."""
-    return FENCE_RE.sub(_fence_to_html, markdown)
+    source = page.file.src_uri if page is not None else "<unknown page>"
+
+    def convert(match: re.Match) -> str:
+        for problem in find_problems(match.group(2), match.group(3)):
+            # MkDocs strips the front matter first, so a line number would be
+            # wrong. Quote the start of the block instead.
+            start = match.group(3).strip().split("\n", 1)[0][:80]
+            log.warning("%s: %s block starting '%s': %s", source, match.group(2), start, problem)
+        return _fence_to_html(match)
+
+    return FENCE_RE.sub(convert, markdown)

@@ -328,52 +328,49 @@ The function is first wrapped by `@timing()`, then that result is wrapped by `@v
     If `@timing()` is above `@require_auth`, the timer includes the authentication check. If it is below, it only measures the core function. Place decorators deliberately based on what you want each one to see.
 
 ```quiz
-title: Decorator Mechanics
-questions:
-    - question: "What does `@functools.wraps(func)` do inside a decorator?"
-      options:
-        - text: "Makes the decorator run faster"
-          correct: false
-          explanation: "wraps has no effect on execution speed."
-        - text: "Copies the original function's __name__, __doc__, and other metadata to the wrapper"
-          correct: true
-          explanation: "Without @wraps, the decorated function loses its original name and docstring. wraps preserves these attributes for introspection."
-        - text: "Prevents the original function from being garbage collected"
-          correct: false
-          explanation: "The closure already holds a reference to the original function. wraps handles metadata, not memory management."
-        - text: "Makes the decorator work with async functions"
-          correct: false
-          explanation: "Async support requires awaiting the result inside the wrapper. wraps only handles metadata."
-    - question: "Given `@A @B @C def f(): ...`, what is the wrapping order?"
-      options:
-        - text: "A wraps first, then B, then C"
-          correct: false
-          explanation: "Decorators apply bottom-to-top. C wraps first."
-        - text: "C wraps first, then B wraps that result, then A wraps the final result"
-          correct: true
-          explanation: "Decorators apply bottom-to-top: f = A(B(C(f))). When f() is called, A's wrapper runs first (outermost), then B's, then C's, then the original f."
-        - text: "All three wrap f simultaneously"
-          correct: false
-          explanation: "Decorators are applied sequentially, one at a time, from bottom to top."
-        - text: "The order depends on the decorators' return types"
-          correct: false
-          explanation: "The order is always bottom-to-top, determined by their position in the source code."
-    - question: "What does a decorator factory return?"
-      options:
-        - text: "The wrapped function"
-          correct: false
-          explanation: "That is what the inner decorator returns. The factory returns the decorator itself."
-        - text: "A decorator (a function that takes a function and returns a function)"
-          correct: true
-          explanation: "A decorator factory like timing(threshold=0.5) returns a decorator. That decorator then receives the target function and returns the wrapper."
-        - text: "A class instance"
-          correct: false
-          explanation: "While class-based decorators exist, a decorator factory specifically returns a function."
-        - text: "None"
-          correct: false
-          explanation: "Returning None would replace the decorated function with None, breaking it."
+question: "What does `@functools.wraps(func)` do inside a decorator?"
+type: multiple-choice
+options:
+  - text: "Makes the decorator run faster"
+    feedback: "wraps has no effect on execution speed."
+  - text: "Copies the original function's __name__, __doc__, and other metadata to the wrapper"
+    correct: true
+    feedback: "Correct! Without @wraps, the decorated function loses its original name and docstring. wraps preserves these attributes for introspection."
+  - text: "Prevents the original function from being garbage collected"
+    feedback: "The closure already holds a reference to the original function. wraps handles metadata, not memory management."
+  - text: "Makes the decorator work with async functions"
+    feedback: "Async support requires awaiting the result inside the wrapper. wraps only handles metadata."
 ```
 
+```quiz
+question: "Given `@A @B @C def f(): ...`, what is the wrapping order?"
+type: multiple-choice
+options:
+  - text: "A wraps first, then B, then C"
+    feedback: "Decorators apply bottom-to-top. C wraps first."
+  - text: "C wraps first, then B wraps that result, then A wraps the final result"
+    correct: true
+    feedback: "Correct! Decorators apply bottom-to-top: f = A(B(C(f))). When f() is called, A's wrapper runs first (outermost), then B's, then C's, then the original f."
+  - text: "All three wrap f simultaneously"
+    feedback: "Decorators are applied sequentially, one at a time, from bottom to top."
+  - text: "The order depends on the decorators' return types"
+    feedback: "The order is always bottom-to-top, determined by their position in the source code."
+```
+
+```quiz
+question: "What does a decorator factory return?"
+type: multiple-choice
+options:
+  - text: "The wrapped function"
+    feedback: "That is what the inner decorator returns. The factory returns the decorator itself."
+  - text: "A decorator (a function that takes a function and returns a function)"
+    correct: true
+    feedback: "Correct! A decorator factory like timing(threshold=0.5) returns a decorator. That decorator then receives the target function and returns the wrapper."
+  - text: "A class instance"
+    feedback: "While class-based decorators exist, a decorator factory specifically returns a function."
+  - text: "None"
+    feedback: "Returning None would replace the decorated function with None, breaking it."
+```
 ---
 
 ## Generators and Iterators
@@ -589,52 +586,49 @@ if __name__ == "__main__":
 This guard lets a file serve as both an importable module and a standalone script. Without it, the `main()` call would execute every time another module imports `mymodule`.
 
 ```quiz
-title: Import System
-questions:
-    - question: "What happens when you import a module that is already in sys.modules?"
-      options:
-        - text: "Python re-reads and re-executes the module source"
-          correct: false
-          explanation: "Re-executing would cause duplicate side effects. The cache exists specifically to prevent this."
-        - text: "Python returns the cached module object without re-executing any code"
-          correct: true
-          explanation: "sys.modules acts as a cache. Once a module is loaded, subsequent import statements return the same object immediately."
-        - text: "Python raises an ImportError"
-          correct: false
-          explanation: "A module in sys.modules means it was already successfully loaded."
-        - text: "Python checks if the source file has changed and reloads if necessary"
-          correct: false
-          explanation: "Automatic reloading does not happen. You must explicitly call importlib.reload() for that."
-    - question: "Why do relative imports fail in a script run directly with `python script.py`?"
-      options:
-        - text: "Relative imports require Python 3.10+"
-          correct: false
-          explanation: "Relative imports have been available since Python 3.0."
-        - text: "The script has no __package__ attribute, so Python cannot resolve the dots"
-          correct: true
-          explanation: "When run directly, __package__ is None and __name__ is '__main__'. Python needs package context to resolve relative imports. Run the module with python -m mypackage.script instead."
-        - text: "The file must have a .pyw extension for relative imports"
-          correct: false
-          explanation: "File extensions have nothing to do with import resolution."
-        - text: "Relative imports only work on Linux"
-          correct: false
-          explanation: "Relative imports are platform-independent - they depend on package context, not the operating system."
-    - question: "What is the safest way to break a circular import?"
-      options:
-        - text: "Delete one of the modules"
-          correct: false
-          explanation: "Removing code is not a solution to an architectural problem."
-        - text: "Add both modules to sys.path"
-          correct: false
-          explanation: "sys.path controls where Python finds modules, not how it resolves circular dependencies."
-        - text: "Move the import inside the function that needs it, or extract shared types to a third module"
-          correct: true
-          explanation: "Lazy imports (inside functions) delay the import until needed, by which time both modules are fully loaded. Extracting to a third module eliminates the cycle entirely."
-        - text: "Use import * to load everything at once"
-          correct: false
-          explanation: "Wildcard imports make circular dependencies worse by increasing the chance of hitting uninitialized names."
+question: "What happens when you import a module that is already in sys.modules?"
+type: multiple-choice
+options:
+  - text: "Python re-reads and re-executes the module source"
+    feedback: "Re-executing would cause duplicate side effects. The cache exists specifically to prevent this."
+  - text: "Python returns the cached module object without re-executing any code"
+    correct: true
+    feedback: "Correct! sys.modules acts as a cache. Once a module is loaded, subsequent import statements return the same object immediately."
+  - text: "Python raises an ImportError"
+    feedback: "A module in sys.modules means it was already successfully loaded."
+  - text: "Python checks if the source file has changed and reloads if necessary"
+    feedback: "Automatic reloading does not happen. You must explicitly call importlib.reload() for that."
 ```
 
+```quiz
+question: "Why do relative imports fail in a script run directly with `python script.py`?"
+type: multiple-choice
+options:
+  - text: "Relative imports require Python 3.10+"
+    feedback: "Relative imports have been available since Python 2.5."
+  - text: "The script has no __package__ attribute, so Python cannot resolve the dots"
+    correct: true
+    feedback: "Correct! When run directly, __package__ is None and __name__ is '__main__'. Python needs package context to resolve relative imports. Run the module with python -m mypackage.script instead."
+  - text: "The file must have a .pyw extension for relative imports"
+    feedback: "File extensions have nothing to do with import resolution."
+  - text: "Relative imports only work on Linux"
+    feedback: "Relative imports are platform-independent - they depend on package context, not the operating system."
+```
+
+```quiz
+question: "What is the safest way to break a circular import?"
+type: multiple-choice
+options:
+  - text: "Delete one of the modules"
+    feedback: "Removing code is not a solution to an architectural problem."
+  - text: "Add both modules to sys.path"
+    feedback: "sys.path controls where Python finds modules, not how it resolves circular dependencies."
+  - text: "Move the import inside the function that needs it, or extract shared types to a third module"
+    correct: true
+    feedback: "Correct! Lazy imports (inside functions) delay the import until needed, by which time both modules are fully loaded. Extracting to a third module eliminates the cycle entirely."
+  - text: "Use import * to load everything at once"
+    feedback: "Wildcard imports make circular dependencies worse by increasing the chance of hitting uninitialized names."
+```
 ---
 
 ## Creating Packages
@@ -1118,52 +1112,49 @@ uv run my_script.py
 This eliminates the need for a separate `requirements.txt` or virtual environment setup for one-off scripts.
 
 ```quiz
-title: Dependency Management
-questions:
-    - question: "What does `pip install -e .` do?"
-      options:
-        - text: "Installs the package in a new virtual environment"
-          correct: false
-          explanation: "Editable installs use the current environment, not a new one."
-        - text: "Installs the package so that local source changes take effect without reinstalling"
-          correct: true
-          explanation: "An editable install creates a link from site-packages to your source directory. When you edit your code, the changes are immediately available without running pip install again."
-        - text: "Installs the package and all its dependencies with exact versions"
-          correct: false
-          explanation: "That would be pip install with a lock file. The -e flag specifically enables editable/development mode."
-        - text: "Installs the package from the current directory to the global Python"
-          correct: false
-          explanation: "An editable install goes into whichever environment pip belongs to (usually a virtual environment, not the global Python)."
-    - question: "What is the purpose of a poetry.lock file?"
-      options:
-        - text: "It prevents other users from installing the package"
-          correct: false
-          explanation: "Lock files control versions, not access."
-        - text: "It pins every dependency (including transitive) to exact versions for reproducible installs"
-          correct: true
-          explanation: "The lock file records the exact version and hash of every package resolved during 'poetry lock'. Checking it into version control ensures everyone gets identical dependencies."
-        - text: "It encrypts the dependency list for security"
-          correct: false
-          explanation: "Lock files are plain text and are meant to be readable and version-controlled."
-        - text: "It replaces pyproject.toml"
-          correct: false
-          explanation: "pyproject.toml declares your intent (version ranges). The lock file records the exact resolution. Both are needed."
-    - question: "How does PEP 723 inline script metadata help with one-off scripts?"
-      options:
-        - text: "It compiles the script to a binary for faster execution"
-          correct: false
-          explanation: "PEP 723 is about dependency metadata, not compilation."
-        - text: "It embeds dependency declarations directly in the script so tools can auto-install them"
-          correct: true
-          explanation: "The /// script comment block tells tools like pipx and uv which packages the script needs. They create a temporary environment, install the dependencies, and run the script - no manual setup required."
-        - text: "It converts the script to a package automatically"
-          correct: false
-          explanation: "PEP 723 keeps scripts as scripts. It adds metadata without requiring package structure."
-        - text: "It only works with poetry"
-          correct: false
-          explanation: "PEP 723 is a standard recognized by multiple tools including pipx, uv, and hatch."
+question: "What does `pip install -e .` do?"
+type: multiple-choice
+options:
+  - text: "Installs the package in a new virtual environment"
+    feedback: "Editable installs use the current environment, not a new one."
+  - text: "Installs the package so that local source changes take effect without reinstalling"
+    correct: true
+    feedback: "Correct! An editable install creates a link from site-packages to your source directory. When you edit your code, the changes are immediately available without running pip install again."
+  - text: "Installs the package and all its dependencies with exact versions"
+    feedback: "That would be pip install with a lock file. The -e flag specifically enables editable/development mode."
+  - text: "Installs the package from the current directory to the global Python"
+    feedback: "An editable install goes into whichever environment pip belongs to (usually a virtual environment, not the global Python)."
 ```
 
+```quiz
+question: "What is the purpose of a poetry.lock file?"
+type: multiple-choice
+options:
+  - text: "It prevents other users from installing the package"
+    feedback: "Lock files control versions, not access."
+  - text: "It pins every dependency (including transitive) to exact versions for reproducible installs"
+    correct: true
+    feedback: "Correct! The lock file records the exact version and hash of every package resolved during 'poetry lock'. Checking it into version control ensures everyone gets identical dependencies."
+  - text: "It encrypts the dependency list for security"
+    feedback: "Lock files are plain text and are meant to be readable and version-controlled."
+  - text: "It replaces pyproject.toml"
+    feedback: "pyproject.toml declares your intent (version ranges). The lock file records the exact resolution. Both are needed."
+```
+
+```quiz
+question: "How does PEP 723 inline script metadata help with one-off scripts?"
+type: multiple-choice
+options:
+  - text: "It compiles the script to a binary for faster execution"
+    feedback: "PEP 723 is about dependency metadata, not compilation."
+  - text: "It embeds dependency declarations directly in the script so tools can auto-install them"
+    correct: true
+    feedback: "Correct! The /// script comment block tells tools like pipx and uv which packages the script needs. They create a temporary environment, install the dependencies, and run the script - no manual setup required."
+  - text: "It converts the script to a package automatically"
+    feedback: "PEP 723 keeps scripts as scripts. It adds metadata without requiring package structure."
+  - text: "It only works with poetry"
+    feedback: "PEP 723 is a standard recognized by multiple tools including pipx, uv, and hatch."
+```
 ---
 
 ## Bringing It Together

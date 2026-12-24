@@ -113,7 +113,7 @@ options:
 title: Monitoring Replication Lag and Read Replica Status
 steps:
   - command: "mysql -u admin -p -e \"SHOW REPLICA STATUS\\G\" | grep -E 'Replica_IO_Running|Replica_SQL_Running|Seconds_Behind_Source|Retrieved_Gtid_Set|Executed_Gtid_Set'"
-    output: |
+    output: |2
                    Replica_IO_Running: Yes
                   Replica_SQL_Running: Yes
               Seconds_Behind_Source: 0
@@ -121,13 +121,13 @@ steps:
               Executed_Gtid_Set: 3E11FA47-71CA-11E1-9E33-C80AA9429562:1-847
     narration: "On a MySQL replica, SHOW REPLICA STATUS reveals the health of replication. Replica_IO_Running and Replica_SQL_Running must both be Yes - the IO thread fetches binary log events from the primary, and the SQL thread applies them. Seconds_Behind_Source at 0 indicates the replica is caught up. The GTID sets show which transactions have been received versus applied."
   - command: "mysql -u admin -p -e \"SHOW REPLICA STATUS\\G\" | grep -E 'Replica_IO_Running|Replica_SQL_Running|Seconds_Behind_Source'"
-    output: |
+    output: |2
                    Replica_IO_Running: Yes
                   Replica_SQL_Running: Yes
               Seconds_Behind_Source: 142
     narration: "A Seconds_Behind_Source value of 142 means the replica is applying events that the primary generated 142 seconds ago. This level of lag may cause stale reads. Common causes include long-running queries on the replica, single-threaded SQL apply on the replica while the primary uses parallel writes, or insufficient replica hardware."
   - command: "psql -U postgres -d myapp -c \"SELECT client_addr, state, sent_lsn, replay_lsn, pg_wal_lsn_diff(sent_lsn, replay_lsn) AS replay_lag_bytes, pg_wal_lsn_diff(pg_current_wal_lsn(), sent_lsn) AS send_lag_bytes FROM pg_stat_replication;\""
-    output: |
+    output: |2
         client_addr   |   state   |  sent_lsn   | replay_lsn  | replay_lag_bytes | send_lag_bytes
       ----------------+-----------+-------------+-------------+------------------+----------------
        10.0.1.12      | streaming | 0/5A3B8C10  | 0/5A3B8C10  |                0 |              0
@@ -135,7 +135,7 @@ steps:
        10.0.1.14      | streaming | 0/5A3B8C10  | 0/5A3B8C10  |                0 |              0
     narration: "On a PostgreSQL primary, pg_stat_replication shows each connected replica. The state column confirms active streaming. replay_lag_bytes compares what was sent to what the replica has applied - replica 10.0.1.13 is 3,304 bytes behind. send_lag_bytes compares the primary's current WAL position to what has been sent - 0 means the network is keeping up. Both lag metrics should stay near zero under normal load."
   - command: "psql -U postgres -d myapp -c \"SELECT now() - pg_last_xact_replay_timestamp() AS replication_delay;\""
-    output: |
+    output: |2
        replication_delay
       -------------------
        00:00:00.003217
@@ -247,13 +247,13 @@ steps:
       log_disconnections = 1
     narration: "PgBouncer's configuration file. The [databases] section maps connection names to actual PostgreSQL instances. pool_mode is set to transaction, meaning connections are returned to the pool after each transaction completes. default_pool_size of 20 sets the number of server-side connections per database/user pair. max_client_conn of 1000 allows up to 1000 application connections to share those 20 backend connections."
   - command: "psql -h 127.0.0.1 -p 6432 -U myapp_user pgbouncer -c 'SHOW POOLS;'"
-    output: |
+    output: |2
        database |   user    | cl_active | cl_waiting | sv_active | sv_idle | sv_used | sv_tested | sv_login | maxwait | pool_mode
       ----------+-----------+-----------+------------+-----------+---------+---------+-----------+----------+---------+-----------
        myapp    | myapp_user|        47 |          0 |         8 |      12 |       0 |         0 |        0 |       0 | transaction
     narration: "The SHOW POOLS command displays the current state. cl_active shows 47 client connections currently in a transaction. sv_active shows only 8 server-side connections are actually busy - the rest are idle in the pool. cl_waiting at 0 means no clients are blocked waiting for a connection. This is a healthy pool state."
   - command: "psql -h 127.0.0.1 -p 6432 -U myapp_user pgbouncer -c 'SHOW STATS;'"
-    output: |
+    output: |2
        database | total_xact_count | total_query_count | total_received | total_sent | total_xact_time | total_query_time | total_wait_time | avg_xact_count | avg_query_count | avg_xact_time | avg_query_time | avg_wait_time
       ----------+------------------+-------------------+----------------+------------+-----------------+------------------+-----------------+----------------+-----------------+---------------+----------------+--------------
        myapp    |          1284503 |           3829471 |     2048374912 | 5739102847 |     19283746521 |      12847291038 |         1938274 |           4281 |           12764 |         15012 |           3355 |            1

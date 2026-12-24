@@ -134,7 +134,7 @@ steps:
       Created symlink /etc/systemd/system/multi-user.target.wants/postgresql-16.service → /usr/lib/systemd/system/postgresql-16.service.
     narration: "Start PostgreSQL and enable it to start on boot. The service runs as the postgres system user."
   - command: "sudo -u postgres psql -c 'SELECT version();'"
-    output: |
+    output: |2
        PostgreSQL 16.6 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 11.4.1 20231218 (Red Hat 11.4.1-3), 64-bit
       (1 row)
     narration: "Verify the installation by connecting as the postgres superuser and checking the version. The sudo -u postgres runs the command as the postgres operating system user, which has peer authentication by default."
@@ -262,7 +262,7 @@ steps:
       postgres=#
     narration: "Connect to the default postgres database as the postgres superuser. The postgres=# prompt indicates you are connected as a superuser (the # symbol). Regular users see => instead."
   - command: "\\l"
-    output: |
+    output: |2
                                                    List of databases
          Name      |  Owner   | Encoding | Locale Provider |   Collate   |    Ctype    | Access privileges
       -------------+----------+----------+-----------------+-------------+-------------+-------------------
@@ -286,7 +286,7 @@ steps:
       CREATE TABLE
     narration: "Create a sample table. The serial type is an auto-incrementing integer. timestamptz stores timestamps with time zone information. DEFAULT now() sets the creation time automatically."
   - command: "\\dt"
-    output: |
+    output: |2
                List of relations
        Schema |  Name  | Type  |  Owner
       --------+--------+-------+----------
@@ -294,7 +294,7 @@ steps:
       (1 row)
     narration: "\\dt lists all tables in the current schema. The table lives in the public schema by default."
   - command: "\\d users"
-    output: |
+    output: |2
                                            Table "public.users"
          Column    |           Type           | Collation | Nullable |              Default
       ------------+--------------------------+-----------+----------+-----------------------------------

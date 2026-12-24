@@ -10,7 +10,7 @@ import pytest
 # Make hooks/ importable
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "hooks"))
 
-from interactive import FENCE_RE, FENCE_TYPES, _fence_to_html, on_page_markdown
+from interactive import FENCE_RE, FENCE_TYPES, _fence_to_html, find_problems, on_page_markdown
 
 
 # ---------------------------------------------------------------------------
@@ -172,3 +172,87 @@ class TestNoscriptFallback:
         result = on_page_markdown(md)
         assert "<noscript>" in result
         assert "(requires JavaScript)" in result
+
+
+# ---------------------------------------------------------------------------
+# Schema problems
+# ---------------------------------------------------------------------------
+
+QUIZ = """question: Q?
+options:
+  - text: A
+    correct: true
+    feedback: Yes, that one.
+  - text: B
+    feedback: Not that one."""
+
+VALID = {
+    "quiz": QUIZ,
+    "terminal": 'steps:\n  - command: ls\n    output: a\n  - command: ""\n    output: b',
+    "exercise": "scenario: Do the thing.",
+    "command-builder": 'base: ls\noptions:\n  - flag: ""\n    type: select\n    choices: [["-l", "Long"]]',
+    "code-walkthrough": "code: |\n  one\n  two\nannotations:\n  - line: 2\n    text: Second.",
+}
+
+BROKEN = [
+    ("quiz", "title: T\nquestions:\n  - question: Q?", "question"),
+    ("quiz", QUIZ.replace("    correct: true\n", ""), "exactly one"),
+    ("quiz", QUIZ.replace("feedback: Not that one.", "explanation: Not that one."), "feedback"),
+    ("terminal", "title: T", "steps"),
+    ("terminal", "steps:\n  - output: a", "command"),
+    ("terminal", "steps:\n  - command: x\n    output: |\n        deep\n      shallow", "invalid YAML"),
+    ("exercise", "title: T\ndescription: D", "scenario"),
+    ("command-builder", "options:\n  - flag: -a\n    type: text", "base"),
+    ("command-builder", "base: ls\ngroups:\n  - options: []", "options"),
+    ("command-builder", 'base: ls\noptions:\n  - flag: ""\n    type: select', "choices"),
+    ("code-walkthrough", "code: |\n  one\nannotations:\n  - line: 2\n    text: T", "outside the code"),
+    ("code-walkthrough", "code: one", "annotations"),
+    ("quiz", "", "empty"),
+]
+
+
+class TestFindProblems:
+    """Blocks the browser components cannot render must be reported."""
+
+    @pytest.mark.parametrize("fence_type", FENCE_TYPES)
+    def test_valid_block_has_no_problems(self, fence_type):
+        assert find_problems(fence_type, VALID[fence_type]) == []
+
+    @pytest.mark.parametrize("fence_type,body,expected", BROKEN)
+    def test_broken_block_is_reported(self, fence_type, body, expected):
+        assert any(expected in problem for problem in find_problems(fence_type, body))
+
+    def test_warning_goes_to_the_mkdocs_logger(self, caplog):
+        on_page_markdown(_make_fence("quiz", "title: Empty quiz"))
+        assert caplog.records
+        assert all(r.name.startswith("mkdocs.") and r.levelname == "WARNING" for r in caplog.records)
+        assert "Empty quiz" in caplog.text
+
+    def test_explicit_indent_keeps_leading_spaces(self):
+        body = "steps:\n  - command: x\n    output: |2\n        deep\n      shallow"
+        assert find_problems("terminal", body) == []
+        config = _extract_config(on_page_markdown(_make_fence("terminal", body)))
+        assert config["steps"][0]["output"] == "  deep\nshallow"
+
+
+GUIDES = sorted(
+    path
+    for path in Path(__file__).resolve().parent.parent.glob("*/**/*.md")
+    if path.relative_to(Path(__file__).resolve().parent.parent).parts[0]
+    not in {"docs", "site", "node_modules", "tests"}
+    and not path.relative_to(Path(__file__).resolve().parent.parent).parts[0].startswith(".")
+)
+
+
+def test_guides_were_found():
+    assert len(GUIDES) > 50
+
+
+@pytest.mark.parametrize("path", GUIDES, ids=lambda path: path.stem)
+def test_guide_components_can_render(path):
+    problems = [
+        (match.group(2), match.group(3).strip().split("\n", 1)[0], problem)
+        for match in FENCE_RE.finditer(path.read_text(encoding="utf-8"))
+        for problem in find_problems(match.group(2), match.group(3))
+    ]
+    assert problems == []
