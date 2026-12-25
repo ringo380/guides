@@ -708,6 +708,48 @@ The `userlist.txt` file maps usernames to passwords:
 
 Applications connect to PgBouncer on port 6432 instead of PostgreSQL on port 5432. No application code changes are needed beyond updating the connection port.
 
+### Checking the Pools
+
+PgBouncer has an [admin console](https://www.pgbouncer.org/usage.html#admin-console). You reach it by connecting to a special database named `pgbouncer`, and only users you list can open it. Add this under `[pgbouncer]` in `pgbouncer.ini`, and give the user an entry in `userlist.txt`:
+
+```ini
+admin_users = pgb_admin
+```
+
+`SHOW POOLS` is the command to start with. If `cl_waiting` stays above zero, clients are waiting for a server connection, so the pool is too small or transactions are holding connections too long.
+
+```command-builder
+base: "psql -h 127.0.0.1 -p 6432 -d pgbouncer"
+description: "Build a command for the PgBouncer admin console"
+options:
+  - flag: "-U"
+    type: text
+    label: "Admin user"
+    explanation: "A user listed in admin_users."
+    placeholder: "pgb_admin"
+  - flag: ""
+    type: select
+    label: "Command"
+    explanation: "What to ask PgBouncer. PAUSE and RESUME affect every client."
+    choices:
+      - ["-c \"SHOW POOLS;\"", "Active and waiting clients for each pool"]
+      - ["-c \"SHOW STATS;\"", "Queries, traffic, and wait time for each database"]
+      - ["-c \"SHOW CLIENTS;\"", "Every client connection"]
+      - ["-c \"SHOW SERVERS;\"", "Every connection to PostgreSQL"]
+      - ["-c \"SHOW CONFIG;\"", "Current settings"]
+      - ["-c \"RELOAD;\"", "Read pgbouncer.ini again"]
+      - ["-c \"PAUSE myapp;\"", "Finish current work and hold new queries"]
+      - ["-c \"RESUME myapp;\"", "Continue after PAUSE"]
+  - flag: ""
+    type: select
+    label: "Output format"
+    explanation: "These tables are wide, so one column per line is often easier to read."
+    choices:
+      - ["", "Aligned table (the default)"]
+      - ["-x", "One column per line"]
+      - ["--csv", "CSV"]
+```
+
 !!! warning "Transaction pooling limitations"
     In transaction pooling mode, session-level state does not persist between transactions. This breaks: prepared statements (use `DEALLOCATE ALL` after each transaction or enable `max_prepared_statements` in PgBouncer 1.21+), `SET` commands, `LISTEN`/`NOTIFY`, advisory locks, and temporary tables. If your application relies on these, use session pooling mode or refactor the application.
 

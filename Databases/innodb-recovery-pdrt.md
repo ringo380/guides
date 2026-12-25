@@ -469,6 +469,48 @@ To search specifically for deleted records, add the `-D` flag:
 ./constraints_parser -5 -Df /root/innodb.bak/mydb/customer.ibd
 ```
 
+```command-builder
+base: "./constraints_parser"
+description: "Build a constraints_parser command. Compile it with your table definition first."
+options:
+  - flag: ""
+    type: select
+    label: "Row format (required)"
+    explanation: "Match the format the table was created with."
+    choices:
+      - ["-5", "COMPACT"]
+      - ["-4", "REDUNDANT"]
+  - flag: ""
+    type: select
+    label: "Rows to recover"
+    explanation: "Deleted rows and live rows are read in separate runs."
+    choices:
+      - ["-D", "Deleted rows only"]
+      - ["-U", "Rows that were not deleted (the default)"]
+  - flag: "-f"
+    type: text
+    label: "Data file"
+    explanation: "Always a copy, never the live file."
+    placeholder: "/root/innodb.bak/mydb/customer.ibd"
+  - flag: "-b"
+    type: text
+    label: "BLOB page directory"
+    explanation: "Only for tables with large TEXT or BLOB values stored on separate pages."
+    placeholder: "/root/innodb.bak/blobs"
+  - flag: "-p"
+    type: text
+    label: "Dump prefix"
+    explanation: "Directory name used in the generated LOAD DATA statement."
+    placeholder: "mydb_recovered"
+  - flag: ""
+    type: select
+    label: "Save output"
+    explanation: "Rows go to standard output. The LOAD DATA statement goes to standard error. Create the dump directory first."
+    choices:
+      - ["> dumps/mydb_recovered/customer 2> customer.sql", "Save the rows and the SQL to files"]
+      - ["", "Print to the screen"]
+```
+
 ---
 
 ## Tuning Table Definitions

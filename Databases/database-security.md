@@ -246,6 +246,60 @@ SELECT * FROM performance_schema.session_status
 WHERE variable_name = 'Ssl_version';
 ```
 
+To test this from a client, set `--ssl-mode`. `REQUIRED` encrypts the connection but does not check who the server is. `VERIFY_IDENTITY` checks both the certificate authority and the host name, so it also protects against an impostor server.
+
+```command-builder
+base: "mysql"
+description: "Build a mysql command that tests an encrypted connection"
+options:
+  - flag: "-h"
+    type: text
+    label: "Host"
+    explanation: "For VERIFY_IDENTITY, this must match a name in the server certificate."
+    placeholder: "db.example.com"
+  - flag: "-u"
+    type: text
+    label: "User"
+    explanation: "MySQL user name."
+    placeholder: "app_user"
+  - flag: ""
+    type: select
+    label: "Password"
+    explanation: "Prompting keeps the password out of your shell history."
+    choices:
+      - ["-p", "Prompt for the password"]
+      - ["", "No password"]
+  - flag: ""
+    type: select
+    label: "TLS mode"
+    explanation: "How strict the client is about encryption."
+    choices:
+      - ["--ssl-mode=REQUIRED", "Encrypt, but do not check the certificate"]
+      - ["--ssl-mode=VERIFY_CA", "Encrypt and check the certificate authority"]
+      - ["--ssl-mode=VERIFY_IDENTITY", "Encrypt, check the authority and the host name"]
+      - ["--ssl-mode=DISABLED", "No encryption, to prove the server refuses it"]
+  - flag: "--ssl-ca"
+    type: text
+    label: "CA certificate"
+    explanation: "Needed for VERIFY_CA and VERIFY_IDENTITY."
+    placeholder: "ca-cert.pem"
+  - flag: ""
+    type: select
+    label: "Client certificate"
+    explanation: "Only for accounts created with REQUIRE X509 or similar."
+    choices:
+      - ["", "None"]
+      - ["--ssl-cert=client-cert.pem --ssl-key=client-key.pem", "Send a client certificate"]
+  - flag: ""
+    type: select
+    label: "Check"
+    explanation: "What to run once connected."
+    choices:
+      - ["-e \"SHOW STATUS LIKE 'Ssl_cipher';\"", "Show the cipher (empty means not encrypted)"]
+      - ["-e \"SHOW STATUS LIKE 'Ssl_version';\"", "Show the TLS version"]
+      - ["", "Open an interactive session"]
+```
+
 **PostgreSQL client verification:**
 
 ```sql
