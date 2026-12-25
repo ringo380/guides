@@ -123,6 +123,64 @@ volumes:
 
 The `volumes` entry for `mysql_data` ensures your data survives container restarts. The second volume mount lets you inject a custom configuration file.
 
+The same options work with a single `docker run` command:
+
+```command-builder
+base: "docker run -d"
+description: "Build a docker run command for a MySQL development server"
+options:
+  - flag: "--name"
+    type: text
+    label: "Container name"
+    explanation: "A name to use with docker exec, docker logs, and docker stop."
+    placeholder: "mysql-dev"
+  - flag: ""
+    type: select
+    label: "Root password (required)"
+    explanation: "The container exits at once if you set none of these on an empty data directory."
+    choices:
+      - ["-e MYSQL_ROOT_PASSWORD=changeme", "Set a password"]
+      - ["-e MYSQL_RANDOM_ROOT_PASSWORD=yes", "Generate one and print it in docker logs"]
+  - flag: ""
+    type: select
+    label: "First database"
+    explanation: "Created only when the data directory is empty."
+    choices:
+      - ["", "None"]
+      - ["-e MYSQL_DATABASE=appdb", "Create appdb"]
+      - ["-e MYSQL_DATABASE=appdb -e MYSQL_USER=appuser -e MYSQL_PASSWORD=apppassword", "Create appdb and a user for it"]
+  - flag: ""
+    type: select
+    label: "Port"
+    explanation: "Publishing on 127.0.0.1 keeps the server off your network."
+    choices:
+      - ["-p 127.0.0.1:3306:3306", "This computer only"]
+      - ["-p 3306:3306", "Every network interface"]
+      - ["", "Do not publish a port"]
+  - flag: ""
+    type: select
+    label: "Storage"
+    explanation: "Without a named volume, the data is easy to lose track of when you remove the container."
+    choices:
+      - ["-v mysql_data:/var/lib/mysql", "Named volume"]
+      - ["", "No named volume"]
+  - flag: ""
+    type: select
+    label: "Image (required)"
+    explanation: "8.4 is a long-term support release."
+    choices:
+      - ["mysql:8.0", "MySQL 8.0"]
+      - ["mysql:8.4", "MySQL 8.4 LTS"]
+  - flag: ""
+    type: select
+    label: "Server options"
+    explanation: "Anything after the image name is passed to mysqld."
+    choices:
+      - ["", "None"]
+      - ["--innodb-buffer-pool-size=1G", "Larger buffer pool"]
+      - ["--slow-query-log=ON --long-query-time=1", "Log queries slower than 1 second"]
+```
+
 ```bash
 # Start the stack
 docker compose up -d

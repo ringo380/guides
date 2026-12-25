@@ -455,6 +455,48 @@ pt-query-digest --filter '$event->{arg} =~ m/orders/' /var/log/mysql/slow.log
 pt-query-digest --output json /var/log/mysql/slow.log
 ```
 
+```command-builder
+base: "pt-query-digest"
+description: "Build a pt-query-digest command for a slow query log"
+options:
+  - flag: "--since"
+    type: text
+    label: "Start time"
+    explanation: "Skip queries before this time. Short forms such as 12h or 7d count back from now."
+    placeholder: "'2025-06-01 09:00:00'"
+  - flag: "--until"
+    type: text
+    label: "End time"
+    explanation: "Skip queries after this time."
+    placeholder: "'2025-06-01 10:00:00'"
+  - flag: "--limit"
+    type: text
+    label: "Queries to show"
+    explanation: "Show only the worst queries. A number, or a share of total time such as 95%."
+    placeholder: "5"
+  - flag: ""
+    type: select
+    label: "Filter"
+    explanation: "Keep only matching queries. The filter is Perl code, so leave the single quotes in place."
+    choices:
+      - ["", "All queries"]
+      - ["--filter '$event->{arg} =~ m/orders/'", "Queries that mention orders"]
+      - ["--filter '$event->{Rows_examined} > 10000'", "Queries that examined over 10,000 rows"]
+      - ["--filter '($event->{db} || \"\") eq \"shop\"'", "Queries in the shop database"]
+  - flag: ""
+    type: select
+    label: "Output"
+    explanation: "JSON suits scripts."
+    choices:
+      - ["", "Report (the default)"]
+      - ["--output json", "JSON"]
+  - flag: ""
+    type: text
+    label: "Log file"
+    explanation: "The slow query log to read."
+    placeholder: "/var/log/mysql/slow.log"
+```
+
 ```terminal
 title: Diagnosing a Slow Query with EXPLAIN
 steps:

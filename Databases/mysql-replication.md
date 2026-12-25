@@ -695,14 +695,50 @@ pt-heartbeat --update --database percona --create-table --daemonize
 Monitor lag from the replica:
 
 ```bash
-pt-heartbeat --monitor --database percona --master-server-id 1
+pt-heartbeat --monitor --database percona --source-server-id 1
 ```
+
+The source server ID is the `server_id` value set on the source. Percona Toolkit before 3.7 calls this option `--master-server-id`.
 
 Or get a single reading:
 
 ```bash
-pt-heartbeat --check --database percona --master-server-id 1
+pt-heartbeat --check --database percona --source-server-id 1
 # Output: 0.02 (seconds of lag)
+```
+
+```command-builder
+base: "pt-heartbeat"
+description: "Build a pt-heartbeat command to write heartbeats or measure lag"
+options:
+  - flag: ""
+    type: select
+    label: "Mode (required)"
+    explanation: "Run update on the source. Run monitor or check on a replica."
+    choices:
+      - ["--update --create-table --daemonize", "Write heartbeats in the background (source)"]
+      - ["--monitor", "Print the lag every second (replica)"]
+      - ["--check", "Print the lag once and exit (replica)"]
+  - flag: "--database"
+    type: text
+    label: "Database (required)"
+    explanation: "The database that holds the heartbeat table. It must already exist."
+    placeholder: "percona"
+  - flag: "--source-server-id"
+    type: text
+    label: "Source server ID"
+    explanation: "The server_id of the source. Use it with monitor and check."
+    placeholder: "1"
+  - flag: "--host"
+    type: text
+    label: "Host"
+    explanation: "Server to connect to. Leave empty for the local server."
+    placeholder: "db.example.com"
+  - flag: "--user"
+    type: text
+    label: "User"
+    explanation: "MySQL user. Keep the password in ~/.my.cnf so it does not appear in the process list."
+    placeholder: "heartbeat"
 ```
 
 ```terminal
@@ -731,7 +767,7 @@ steps:
       APPLYING_TRANSACTION:
       LAST_APPLIED_TRANSACTION_END_APPLY_TIMESTAMP: 2025-03-15 14:22:01.332847
     narration: "The Performance Schema tables give detailed applier status. LAST_APPLIED_TRANSACTION shows the most recently applied GTID, and the timestamp tells you exactly when it was applied."
-  - command: "pt-heartbeat --check --database percona --master-server-id 1"
+  - command: "pt-heartbeat --check --database percona --source-server-id 1"
     output: "0.02"
     narration: "pt-heartbeat gives you the actual lag in seconds by comparing heartbeat timestamps. This is far more reliable than Seconds_Behind_Source. A value of 0.02 means the replica is only 20 milliseconds behind."
   - command: "mysql -e \"SELECT ts, TIMESTAMPDIFF(MICROSECOND, ts, NOW(6))/1000000 AS lag_seconds FROM percona.heartbeat\\G\""

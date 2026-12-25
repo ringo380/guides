@@ -179,6 +179,57 @@ psql "host=db.example.com port=5432 dbname=mydb user=myuser sslmode=require"
 
 The `\c` (or `\connect`) meta-command switches to a different database without leaving the `psql` session. You can also change the user at the same time with `\c dbname username`.
 
+```command-builder
+base: "psql"
+description: "Build a psql command to open a session or run one task and exit"
+options:
+  - flag: "-h"
+    type: text
+    label: "Host"
+    explanation: "Server to connect to. Leave empty to use the local Unix socket."
+    placeholder: "db.example.com"
+  - flag: "-p"
+    type: text
+    label: "Port"
+    explanation: "Leave empty for the default, 5432."
+    placeholder: "5432"
+  - flag: "-U"
+    type: text
+    label: "User"
+    explanation: "Role to connect as. Leave empty to use your operating system user name."
+    placeholder: "myuser"
+  - flag: "-d"
+    type: text
+    label: "Database"
+    explanation: "Leave empty to use the database named after the user."
+    placeholder: "mydb"
+  - flag: ""
+    type: select
+    label: "What to run"
+    explanation: "A session stays open. The other choices run and exit."
+    choices:
+      - ["", "Open an interactive session"]
+      - ["-c \"SELECT version();\"", "Run one SQL statement"]
+      - ["-c \"\\dt\"", "Run one meta-command"]
+      - ["-f schema.sql", "Run a SQL file"]
+  - flag: ""
+    type: select
+    label: "Output format"
+    explanation: "Choose a format that suits the reader or the script."
+    choices:
+      - ["", "Aligned table (the default)"]
+      - ["--csv", "CSV with a header row (psql 12 and later)"]
+      - ["-At", "Values only, no header or alignment"]
+      - ["-x", "One column per line, for wide rows"]
+  - flag: ""
+    type: select
+    label: "Script safety"
+    explanation: "-X skips ~/.psqlrc. ON_ERROR_STOP makes psql stop at the first error in a file."
+    choices:
+      - ["", "Off"]
+      - ["-X -v ON_ERROR_STOP=1", "Ignore .psqlrc and stop on errors"]
+```
+
 ### Essential Meta-Commands
 
 Meta-commands start with a backslash and are processed by `psql` itself, not sent to the server. These are the ones you will use daily:

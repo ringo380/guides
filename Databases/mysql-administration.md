@@ -102,32 +102,53 @@ nopager
     `pager less -S` combined with `\G` output gives you a scrollable, searchable view of wide result sets. This is the fastest way to browse `SHOW ENGINE INNODB STATUS` output.
 
 ```command-builder
-base: mysql
+base: "mysql"
+description: "Build a mysql command to open a session or run one statement"
 options:
-- flag: ''
-  type: select
-  label: Connection
-  choices:
-  - - -u
-    - Username
-  - - -h
-    - Host
-  - - -P
-    - Port
-- flag: ''
-  type: select
-  label: Authentication
-  choices:
-  - - -p
-    - Prompt for password
-- flag: ''
-  type: select
-  label: Target
-  choices:
-  - - -D
-    - Database
-  - - -e
-    - Execute query and exit
+  - flag: "-u"
+    type: text
+    label: "User"
+    explanation: "MySQL user name. Leave empty to use your operating system user name."
+    placeholder: "root"
+  - flag: "-h"
+    type: text
+    label: "Host"
+    explanation: "Leave empty for the local server."
+    placeholder: "db.example.com"
+  - flag: "-P"
+    type: text
+    label: "Port"
+    explanation: "Capital P. It has no effect on a local socket connection."
+    placeholder: "3306"
+  - flag: ""
+    type: select
+    label: "Password"
+    explanation: "Lowercase p. Prompting keeps the password out of your shell history."
+    choices:
+      - ["-p", "Prompt for the password"]
+      - ["", "No password"]
+  - flag: "-D"
+    type: text
+    label: "Database"
+    explanation: "Database to use."
+    placeholder: "mydb"
+  - flag: ""
+    type: select
+    label: "Statement"
+    explanation: "Run one statement and exit, or stay in a session."
+    choices:
+      - ["", "Open an interactive session"]
+      - ["-e \"SHOW PROCESSLIST;\"", "Show current connections"]
+      - ["-e \"SHOW TABLE STATUS\\G\"", "Describe every table in the database"]
+      - ["-e \"SHOW GLOBAL STATUS LIKE 'Threads%';\"", "Show thread counts"]
+  - flag: ""
+    type: select
+    label: "Output format"
+    explanation: "For use in scripts."
+    choices:
+      - ["", "Table (the default)"]
+      - ["-B", "Tab-separated"]
+      - ["-BN", "Tab-separated, no header"]
 ```
 
 ```quiz
