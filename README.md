@@ -17,7 +17,7 @@ Practical, open-access technical guides covering Linux, DNS, Git, databases, and
 - **[Git](Git/README.md)** - 17 guides from version control basics to internals and scaling
 - **[Databases](Databases/README.md)** - 17 guides from relational fundamentals through NoSQL and operations
 - **[Nginx](Nginx/README.md)** - 4 guides from architecture and static serving to reverse proxying, load balancing, and TLS hardening
-- **[Security and TLS/SSL](Security/README.md)** - PKI, certificate management, and OpenSSL fundamentals
+- **[Security and TLS/SSL](Security/README.md)** - PKI, certificate management, SSH hardening, and encryption at rest
 - **[Docker and Containers](Docker/README.md)** - From fundamentals to multi-container orchestration with Compose
 - **[Python](Dev Zero/Python/README.md)** - Developer introduction and learning roadmap
 - **[Perl](Dev Zero/Perl/perl_dev0_introduction.md)** - Developer introduction and learning roadmap
