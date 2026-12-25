@@ -159,7 +159,7 @@ steps:
         key location: keyring
         device:  /dev/loop0
         loop:    /home/admin/vault.img
-        sector size:  4096
+        sector size:  512
         offset:  32768 sectors
         size:    491520 sectors
         mode:    read/write
@@ -202,7 +202,7 @@ code: |
           offset: 16777216 [bytes]
           length: (whole device)
           cipher: aes-xts-plain64
-          sector: 4096 [bytes]
+          sector: 512 [bytes]
 
   Keyslots:
     0: luks2
@@ -332,9 +332,9 @@ sudo cryptsetup luksHeaderBackup "$DEV" --header-backup-file /root/vault-header.
 title: Losing a Header and Getting It Back
 description: Overwrite the first megabyte of the practice volume, watch every key fail, then restore from the backup.
 steps:
-  - command: 'sudo cryptsetup luksHeaderBackup "$DEV" --header-backup-file /root/vault-header.img'
-    output: ""
-    narration: "No output means it worked. The file is created readable by root only."
+  - command: "sudo stat -c '%A %s %n' /root/vault-header.img"
+    output: "-r-------- 16777216 /root/vault-header.img"
+    narration: "The backup made by the command above: 16 MiB, readable by root only."
   - command: 'sudo dd if=/dev/zero of="$DEV" bs=1M count=1 conv=notrunc status=none'
     output: ""
     narration: "One megabyte of zeros over the start of the device. This simulates the accident. The encrypted data further in is untouched."
@@ -366,7 +366,7 @@ Two rules follow from how the backup works.
 sudo cryptsetup open --header /root/old-header.img "$DEV" secure
 ```
 
-Take a new backup after every change to the key slots, and destroy the old ones.
+Take a new backup after every change to the key slots, and destroy the old ones. `luksHeaderBackup` refuses to overwrite an existing file, so remove or rename the old backup first.
 
 ---
 
@@ -487,7 +487,7 @@ Modern x86 and ARM server CPUs have hardware AES instructions. Confirm yours doe
 
 ```bash
 grep -m1 -o -w aes /proc/cpuinfo
-cryptsetup benchmark
+sudo cryptsetup benchmark
 ```
 
 The first command prints `aes` if the CPU supports AES-NI. The second measures raw cipher speed in memory, without touching a disk. On one desktop CPU the lines that matter looked like this:
@@ -711,8 +711,12 @@ Backups are where stored data most often leaks. They are complete, they are kept
 
 You can pipe any backup through `gpg` or `age` as shown above. A backup tool with encryption built in also handles deduplication, snapshots, and checking. [**restic**](https://restic.net/) is a good default because it has no unencrypted mode: everything is encrypted on your machine before it is sent, whether the repository is a local directory, an SFTP server, or object storage.
 
+A system backup runs as root, so that it can read every file and keep its password where only root can. Open a root shell with `sudo -i` and stay in it for the rest of this section. Putting `sudo` in front of each command does not work, because `sudo` drops the exported variables.
+
 ```bash
-sudo sh -c 'umask 077; head -c 32 /dev/urandom | base64 > /root/.restic-password'
+sudo -i
+umask 077
+head -c 32 /dev/urandom | base64 > /root/.restic-password
 export RESTIC_REPOSITORY=/srv/backup/repo
 export RESTIC_PASSWORD_FILE=/root/.restic-password
 
