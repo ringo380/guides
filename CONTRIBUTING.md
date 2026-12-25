@@ -32,6 +32,8 @@ pip install -r requirements-test.txt
 npm ci
 ```
 
+On Windows, or to skip installing all of this, run `./verify-container.sh` instead. It runs the same check inside a Linux container that matches CI and needs only Docker.
+
 `./verify.sh` also runs Deno tests for the Supabase edge function; install [Deno](https://deno.com/) if you are touching `supabase/functions/`.
 
 !!! note

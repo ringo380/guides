@@ -12,6 +12,7 @@ from curl's exit code to a verdict is exercised rather than described.
 import os
 import shutil
 import subprocess
+import sys
 import textwrap
 from pathlib import Path
 
@@ -106,6 +107,10 @@ def run_check(tmp_path, responses, extra_urls=()):
 def require_bash():
     if not shutil.which("bash"):
         pytest.skip("bash not available")
+    # Windows cannot execute a shell script directly, and the bash Python finds
+    # there may be the WSL launcher, which cannot read Windows paths.
+    if sys.platform == "win32":
+        pytest.skip("runs on Linux and macOS; on Windows use ./verify-container.sh")
 
 
 def test_clean_run_passes(tmp_path):
