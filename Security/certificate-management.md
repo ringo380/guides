@@ -92,11 +92,11 @@ After a successful issuance, Certbot creates these files:
 
 ## Automated Renewal
 
-Let's Encrypt certificates are valid for **90 days**. Short lifetimes reduce the window of exposure if a key is compromised and encourage automation over manual processes.
+Let's Encrypt certificates are valid for **90 days**, and that is shrinking: the default becomes 64 days on February 10, 2027, and 45 days on February 16, 2028. Short lifetimes reduce the window of exposure if a key is compromised and encourage automation over manual processes.
 
 ### How Certbot Renews
 
-Certbot installs a systemd timer (or cron job) that runs `certbot renew` twice daily. It only renews certificates within 30 days of expiration.
+Certbot installs a systemd timer (or cron job) that runs `certbot renew` twice daily. It only renews a certificate when less than a third of its lifetime remains, which is 30 days for a 90-day certificate. Before Certbot 4.0, the window was a fixed 30 days.
 
 ```bash
 # Check the renewal timer status
@@ -349,7 +349,7 @@ steps:
     narration: "Test the renewal process. This confirms that when the systemd timer triggers certbot renew in the future, it will work correctly."
   - command: "sudo systemctl status certbot.timer"
     output: "● certbot.timer - Run certbot twice daily\n   Loaded: loaded (/lib/systemd/system/certbot.timer; enabled)\n   Active: active (waiting)\n  Trigger: Tue 2026-03-25 18:23:00 UTC; 5h left"
-    narration: "The certbot timer is active and will automatically attempt renewal twice daily. It only actually renews when certificates are within 30 days of expiration."
+    narration: "The certbot timer is active and will automatically attempt renewal twice daily. It only actually renews a certificate when less than a third of its lifetime remains."
 ```
 
 ---
@@ -357,18 +357,18 @@ steps:
 ## Interactive Quizzes
 
 ```quiz
-question: "How long are Let's Encrypt certificates valid for before they must be renewed?"
+question: "Certbot's timer runs twice a day. When does it replace a certificate?"
 type: multiple-choice
 options:
-  - text: "30 days"
-    feedback: "30 days is the renewal window (Certbot renews within 30 days of expiration), but the certificate itself is valid for 90 days."
-  - text: "90 days"
+  - text: "On every run, so the certificate is always fresh"
+    feedback: "That would request about 60 certificates a month for each domain and hit Let's Encrypt's rate limits. Most runs find nothing to do."
+  - text: "When less than a third of the certificate's lifetime remains"
     correct: true
-    feedback: "Correct! Let's Encrypt certificates are short-lived (90 days) to encourage automation and minimize the damage window if a key is compromised. Certbot's automatic renewal handles this transparently."
-  - text: "1 year"
-    feedback: "Commercial certificates often last 1 year, but Let's Encrypt uses 90 days by design."
-  - text: "10 years"
-    feedback: "Root CA certificates can last 10-20 years, but end-entity certificates are much shorter."
+    feedback: "Correct! Since Certbot 4.0 the rule is a share of the lifetime, which is 30 days for a 90-day certificate. That leaves weeks to notice and fix a failing renewal, and the rule keeps working as lifetimes shrink."
+  - text: "On the day the certificate expires"
+    feedback: "That would leave no time to recover from a failed attempt. Renewal starts well before expiry."
+  - text: "Only after the certificate has expired"
+    feedback: "By then visitors already see certificate errors. Renewal is meant to finish long before that."
 ```
 
 ```quiz

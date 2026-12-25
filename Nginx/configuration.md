@@ -241,8 +241,9 @@ server {
     ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
     ssl_prefer_server_ciphers off;
 
-    # HSTS - tell browsers to always use HTTPS
-    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+    # HSTS - tell browsers to always use HTTPS. Start with a short max-age
+    # and raise it in stages (see the SSL/TLS and Security guide).
+    add_header Strict-Transport-Security "max-age=63072000" always;
 
     location / {
         proxy_pass http://localhost:3000;
