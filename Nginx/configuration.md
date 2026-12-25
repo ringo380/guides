@@ -256,6 +256,8 @@ server {
 
 The first server block redirects all HTTP traffic to HTTPS. The second handles encrypted connections with modern cipher suites.
 
+For certificate renewal, a staged HSTS rollout, and what has changed with OCSP stapling, see [SSL/TLS and Security](ssl-tls-security.md).
+
 ---
 
 ## Security Headers
@@ -314,7 +316,7 @@ server {
 }
 ```
 
-- **`limit_req_zone`**: Creates a shared memory zone that tracks request rates per key (usually client IP). 10MB stores about 160,000 IP addresses.
+- **`limit_req_zone`**: Creates a shared memory zone that tracks request rates per key (usually client IP). 10MB stores about 80,000 IP addresses on a 64-bit server.
 - **`burst`**: Allows short bursts above the rate limit. Excess requests queue up.
 - **`nodelay`**: Processes queued burst requests immediately instead of spacing them out.
 - **`limit_req_status`**: Sets the HTTP status code for rejected requests (default 503, but 429 Too Many Requests is more correct).

@@ -49,4 +49,16 @@ Each topic is covered in its own guide. Start with the fundamentals - the guides
 </div>
 <span class="topic-card__check" aria-hidden="true">&#10003;</span>
 </a>
+<a class="topic-card" href="ssl-tls-security/" data-guide="ssl-tls-security" data-topic="Nginx">
+<span class="topic-card__number">4</span>
+<div class="topic-card__body">
+<div class="topic-card__title">SSL/TLS and Security</div>
+<div class="topic-card__meta">
+<span class="meta-difficulty meta-difficulty--intermediate">Intermediate</span>
+<span class="meta-time">50 min</span>
+</div>
+<p class="topic-card__description">Certificates and renewal, HSTS rollout, OCSP stapling today, security headers, rate limiting in depth, and access control.</p>
+</div>
+<span class="topic-card__check" aria-hidden="true">&#10003;</span>
+</a>
 </div>
