@@ -697,4 +697,4 @@ solution: |
 
 ---
 
-**Previous:** [Docker Volumes and Storage](volumes.md) | [Back to Index](README.md)
+**Previous:** [Docker Volumes and Storage](volumes.md) | **Next:** [Docker Troubleshooting](troubleshooting.md) | [Back to Index](README.md)

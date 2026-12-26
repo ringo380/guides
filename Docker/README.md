@@ -1,5 +1,5 @@
 ---
-description: "Guides on Docker and containers, from images and the container lifecycle through Compose orchestration, production-ready Dockerfiles, container networking, persistent storage, and security hardening."
+description: "Guides on Docker and containers, from images and the container lifecycle through Compose orchestration, production-ready Dockerfiles, container networking, persistent storage, security hardening, and troubleshooting."
 ---
 # Docker and Containers
 
@@ -78,6 +78,18 @@ Docker is a platform for developing, shipping, and running applications in isola
 <span class="meta-time">50 min</span>
 </div>
 <p class="topic-card__description">Least-privilege containers, capabilities, seccomp, AppArmor, runtime secrets, rootless mode, and image scanning.</p>
+</div>
+<span class="topic-card__check" aria-hidden="true">&#10003;</span>
+</a>
+<a class="topic-card" href="troubleshooting/" data-guide="troubleshooting" data-topic="Docker">
+<span class="topic-card__number">7</span>
+<div class="topic-card__body">
+<div class="topic-card__title">Docker Troubleshooting</div>
+<div class="topic-card__meta">
+<span class="meta-difficulty meta-difficulty--intermediate">Intermediate</span>
+<span class="meta-time">45 min</span>
+</div>
+<p class="topic-card__description">Why containers exit, what exit code 137 really means, debugging without a shell, build failures, and reclaiming disk space safely.</p>
 </div>
 <span class="topic-card__check" aria-hidden="true">&#10003;</span>
 </a>
