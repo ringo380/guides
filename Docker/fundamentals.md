@@ -429,7 +429,7 @@ docker run -d --name worker \
   my-worker-image
 ```
 
-If a container exceeds its memory limit, Docker kills it with an out-of-memory (OOM) error. You can see this in `docker inspect`:
+If a container exceeds its memory limit, the kernel kills a process in the container with an out-of-memory (OOM) kill. You can see this in `docker inspect`:
 
 ```bash
 docker inspect my-app --format='{{.State.OOMKilled}}'
@@ -464,9 +464,11 @@ Common exit codes:
 |------|---------|
 | `0` | Clean exit |
 | `1` | Application error |
-| `137` | Killed by OOM or `docker kill` (128 + SIGKILL=9) |
+| `137` | Killed with SIGKILL (128 + 9): out of memory, `docker kill`, or a `docker stop` that timed out |
 | `139` | Segmentation fault (128 + SIGSEGV=11) |
-| `143` | Graceful stop via `docker stop` (128 + SIGTERM=15) |
+| `143` | Ended by SIGTERM (128 + 15), the normal result of `docker stop` |
+
+A process that ignores SIGTERM is killed when `docker stop` times out, and reports 137 instead of 143. [Docker Troubleshooting](troubleshooting.md#exit-code-137-has-three-causes) shows how to tell the causes apart.
 
 ---
 
@@ -544,9 +546,9 @@ type: multiple-choice
 options:
   - text: "The application crashed with an unhandled exception."
     feedback: "Application exceptions typically produce exit code 1. Code 137 indicates an external signal."
-  - text: "The container ran out of memory or was killed with docker kill."
+  - text: "The main process was killed with SIGKILL, for example for running out of memory."
     correct: true
-    feedback: "Correct! Exit code 137 = 128 + 9 (SIGKILL). The two most common causes are the OOM killer terminating the process for exceeding its memory limit, or an explicit docker kill command."
+    feedback: "Correct! Exit code 137 = 128 + 9 (SIGKILL). The common causes are the OOM killer ending the process for exceeding its memory limit, an explicit docker kill, or a docker stop that timed out because the process ignored SIGTERM."
   - text: "The Dockerfile had a syntax error."
     feedback: "Dockerfile syntax errors prevent the image from building at all. They don't produce runtime exit codes."
   - text: "Docker could not find the specified image."

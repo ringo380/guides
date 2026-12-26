@@ -229,6 +229,7 @@ nav:
       - Networking: Docker/networking.md
       - Volumes and Storage: Docker/volumes.md
       - Security: Docker/security.md
+      - Troubleshooting: Docker/troubleshooting.md
   - Dev Zero:
       - Perl:
           - Index: Dev Zero/Perl/README.md
