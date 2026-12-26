@@ -771,7 +771,7 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
     CMD ["curl", "-f", "http://localhost:3000/health"]
 ```
 
-Without a health check, Docker considers a container "healthy" as long as the process is running - even if it is deadlocked, out of memory, or returning errors. Orchestrators like Kubernetes and Docker Swarm use health checks to restart failing containers automatically.
+Without a health check, Docker considers a container "healthy" as long as the process is running - even if it is deadlocked, out of memory, or returning errors. Docker Swarm uses the health check to replace failing containers automatically. Kubernetes ignores `HEALTHCHECK` and uses its own probes.
 
 If your image does not include `curl`, use a language-native check:
 
