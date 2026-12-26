@@ -429,7 +429,7 @@ docker run -d --name worker \
   my-worker-image
 ```
 
-If a container exceeds its memory limit, the kernel kills the process that pushed it over with an out-of-memory (OOM) kill. You can see this in `docker inspect`:
+If a container exceeds its memory limit, the kernel kills a process in the container with an out-of-memory (OOM) kill. You can see this in `docker inspect`:
 
 ```bash
 docker inspect my-app --format='{{.State.OOMKilled}}'

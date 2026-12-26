@@ -54,24 +54,24 @@ A container lives exactly as long as its main process. When that process exits, 
 title: Finding Out Why a Container Exited
 description: A container starts and is gone a second later. Four commands tell you what happened.
 steps:
-  - command: "docker run -d --name api alpine:3.22 sh -c 'echo \"FATAL: DATABASE_URL is not set\" >&2; exit 1'"
+  - command: "docker run -d --name ts-api alpine:3.22 sh -c 'echo \"FATAL: DATABASE_URL is not set\" >&2; exit 1'"
     output: "5c1f9a3e7b2d4f6a8c0e1b3d5f7a9c2e4b6d8f0a1c3e5b7d9f2a4c6e8b0d1f3a"
     narration: "Docker prints an ID, which only means the container was created and started. It says nothing about whether the process inside is still alive."
   - command: "docker ps"
     output: "CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES"
     narration: "Nothing is listed. docker ps shows running containers only, so a container that has exited simply is not there."
-  - command: "docker ps -a --filter name=api --format 'table {{.Names}}\\t{{.Status}}\\t{{.Image}}'"
+  - command: "docker ps -a --filter name=ts-api --format 'table {{.Names}}\\t{{.Status}}\\t{{.Image}}'"
     output: |
       NAMES     STATUS                     IMAGE
-      api       Exited (1) 4 seconds ago   alpine:3.22
+      ts-api    Exited (1) 4 seconds ago   alpine:3.22
     narration: "With -a the container appears. It exited with code 1, which is the application's own way of saying it failed."
-  - command: "docker logs api"
+  - command: "docker logs ts-api"
     output: "FATAL: DATABASE_URL is not set"
     narration: "The logs are everything the process wrote to stdout and stderr, and they are kept after the container stops. Here they state the cause outright."
-  - command: "docker inspect api --format '{{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}'"
+  - command: "docker inspect ts-api --format '{{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}'"
     output: "exited exit=1 oom=false"
     narration: "inspect confirms the exit code and rules out an out-of-memory kill. For a plain application error the logs are the better source, but these fields matter when the logs are empty."
-  - command: "docker exec api sh"
+  - command: "docker exec ts-api sh"
     output: "Error response from daemon: container 5c1f9a3e7b2d4f6a8c0e1b3d5f7a9c2e4b6d8f0a1c3e5b7d9f2a4c6e8b0d1f3a is not running"
     narration: "You cannot exec into a stopped container. Later sections show how to look at its files anyway."
 ```
@@ -112,30 +112,30 @@ With 126 and 127 the container exists with the status `Created`, not `Exited`, b
 title: Three Ways to Get Exit Code 137
 description: The same exit code from an out-of-memory kill and from a slow shutdown, and the one field that tells them apart.
 steps:
-  - command: "docker run --name worker --memory 32m --memory-swap 32m alpine:3.22 sh -c 'tail /dev/zero'; echo \"exit code: $?\""
+  - command: "docker run --name ts-worker --memory 32m --memory-swap 32m alpine:3.22 sh -c 'tail /dev/zero'; echo \"exit code: $?\""
     output: "exit code: 137"
     narration: "The container may use 32 MB and the process tries to hold an endless stream in memory. The kernel kills it. Nothing is printed, because a process killed this way gets no chance to say anything."
-  - command: "docker inspect worker --format 'exit={{.State.ExitCode}} oom={{.State.OOMKilled}}'"
+  - command: "docker inspect ts-worker --format 'exit={{.State.ExitCode}} oom={{.State.OOMKilled}}'"
     output: "exit=137 oom=true"
     narration: "OOMKilled is true. This is the out-of-memory case: raise the limit, or find out why the process needs so much."
-  - command: "docker run -d --name slow alpine:3.22 sleep 3600"
+  - command: "docker run -d --name ts-slow alpine:3.22 sleep 3600"
     output: "e2a7c4f19b3d5e8a0c6f2b4d7e9a1c3f5b8d0e2a4c6f9b1d3e5a7c0f2b4d6e8a"
     narration: "A second container, with no memory limit, running a process that does nothing."
-  - command: "time docker stop slow"
+  - command: "time docker stop ts-slow"
     output: |
-      slow
+      ts-slow
 
       real    0m10.371s
       user    0m0.006s
       sys     0m0.018s
     narration: "Stopping it takes ten seconds. docker stop sends SIGTERM, waits ten seconds for the process to exit, then sends SIGKILL. The process ignored the first signal."
-  - command: "docker inspect slow --format 'exit={{.State.ExitCode}} oom={{.State.OOMKilled}}'"
+  - command: "docker inspect ts-slow --format 'exit={{.State.ExitCode}} oom={{.State.OOMKilled}}'"
     output: "exit=137 oom=false"
     narration: "137 again, with OOMKilled false. This container was not short of memory. It was killed because it did not shut down when asked."
-  - command: "docker run -d --init --name quick alpine:3.22 sleep 3600 && docker stop quick && docker inspect quick --format 'exit={{.State.ExitCode}}'"
+  - command: "docker run -d --init --name ts-quick alpine:3.22 sleep 3600 && docker stop ts-quick && docker inspect ts-quick --format 'exit={{.State.ExitCode}}'"
     output: |
       7d3b9e1f5a2c4d6e8f0a1b3c5d7e9f2a4b6c8d0e1f3a5b7c9d2e4f6a8b0c1d3e
-      quick
+      ts-quick
       exit=143
     narration: "The same command with --init stops at once and reports 143. Docker's small init process runs as PID 1 and passes the signal on, and sleep exits on SIGTERM as it normally would."
 ```
@@ -155,7 +155,7 @@ The slow shutdown deserves an explanation, because it affects every deployment a
 One more trap: `OOMKilled` is true if **any** process in the container was killed for memory, not only the main one. A container whose main process survives while a worker is killed stays `Up`, with `OOMKilled` already true. In a test, such a container was later stopped with `docker stop`, timed out, and showed `exit=137 oom=true`. To see when the kills happened, ask for the events:
 
 ```bash
-docker events --since 1h --until 0s --filter container=worker --filter event=oom
+docker events --since 1h --until 0s --filter container=ts-worker --filter event=oom
 ```
 
 `--until 0s` makes the command print what it has and return. Without it, `docker events` keeps waiting for new events.
@@ -163,8 +163,8 @@ docker events --since 1h --until 0s --filter container=worker --filter event=oom
 ### It Exits at Once With Code 0
 
 ```bash
-docker run --name bg alpine:3.22 sh -c 'sleep 3600 &'
-docker ps -a --filter name=bg --format '{{.Status}}'
+docker run --name ts-bg alpine:3.22 sh -c 'sleep 3600 &'
+docker ps -a --filter name=ts-bg --format '{{.Status}}'
 ```
 
 ```text
@@ -198,6 +198,12 @@ To hold the container still while you investigate, turn the policy off without r
 
 ```bash
 docker update --restart no looper
+```
+
+The examples in this section leave five stopped containers behind. Remove them when you are done:
+
+```bash
+docker rm ts-api ts-worker ts-slow ts-quick ts-bg
 ```
 
 ```quiz
@@ -291,31 +297,31 @@ Minimal production images often contain one binary and nothing else. There is no
 title: Debugging a Container With No Shell
 description: The whoami image holds a single binary. A throwaway BusyBox container supplies the tools and looks at it from the inside.
 steps:
-  - command: "docker run -d --name web traefik/whoami:v1.11"
+  - command: "docker run -d --name ts-web traefik/whoami:v1.11"
     output: "a4c8e1f3b5d7092e6a8c0f2b4d6e8a1c3f5b7d9e0a2c4f6b8d1e3a5c7f9b0d2e"
     narration: "A small web server built from scratch. The image contains the program and no operating system files."
-  - command: "docker exec web sh"
+  - command: "docker exec ts-web sh"
     output: 'OCI runtime exec failed: exec failed: unable to start container process: exec: "sh": executable file not found in $PATH'
     narration: "There is no shell in the image, so exec has nothing to run. Read the end of the message: sh was not found."
-  - command: "docker run --rm --pid container:web --network container:web busybox:1.37 ps"
+  - command: "docker run --rm --pid container:ts-web --network container:ts-web busybox:1.37 ps"
     output: |
       PID   USER     TIME  COMMAND
           1 root      0:00 /whoami
           7 root      0:00 ps
-    narration: "A BusyBox container that shares web's process namespace can see its processes. PID 1 is the web server. The debug container is removed as soon as the command ends."
-  - command: "docker run --rm --pid container:web --network container:web busybox:1.37 netstat -ltn"
+    narration: "A BusyBox container that shares ts-web's process namespace can see its processes. PID 1 is the web server. The debug container is removed as soon as the command ends."
+  - command: "docker run --rm --pid container:ts-web --network container:ts-web busybox:1.37 netstat -ltn"
     output: |
       Active Internet connections (only servers)
       Proto Recv-Q Send-Q Local Address           Foreign Address         State
       tcp        0      0 :::80                   :::*                    LISTEN
     narration: "Sharing the network namespace shows the server's listening sockets. It listens on port 80 on all interfaces."
-  - command: "docker run --rm --pid container:web --network container:web busybox:1.37 wget -q -O - http://localhost:80/ | head -3"
+  - command: "docker run --rm --pid container:ts-web --network container:ts-web busybox:1.37 wget -q -O - http://localhost:80/ | head -3"
     output: |
       Hostname: a4c8e1f3b5d7
       IP: 127.0.0.1
       IP: ::1
-    narration: "localhost here is web's own loopback interface, so this request tests the server from inside, with no published port or firewall in the way."
-  - command: "docker run --rm --pid container:web busybox:1.37 ls /proc/1/root/"
+    narration: "localhost here is ts-web's own loopback interface, so this request tests the server from inside, with no published port or firewall in the way."
+  - command: "docker run --rm --pid container:ts-web busybox:1.37 ls /proc/1/root/"
     output: |
       dev
       etc
@@ -324,8 +330,8 @@ steps:
       usr
       whoami
     narration: "/proc/1/root is the root filesystem of PID 1, which is the target container. You can read its files without a single tool being installed in it."
-  - command: "docker rm -f web"
-    output: "web"
+  - command: "docker rm -f ts-web"
+    output: "ts-web"
     narration: "Remove the test container. The debug containers used --rm, so they are already gone."
 ```
 
@@ -400,8 +406,8 @@ Some failures come from Docker itself, before your process runs. They are printe
 | `alpine:0.0.999: not found` | The image exists but the tag does not | Check the tag on the registry |
 | `exec format error` | The image was built for another CPU architecture | `docker image inspect IMAGE --format '{{.Architecture}}'` |
 | `exec /server: no such file or directory`, though the file is there | The program needs a loader or libraries that are missing from the image | Build a static binary, or use a base image with the right C library |
-| `failed to connect to the docker API ... check if the path is correct and if the daemon is running` | The Docker daemon is stopped, or `DOCKER_HOST` points at the wrong place | `sudo systemctl status docker` |
-| `permission denied while trying to connect to the docker API` | Your user may not use the Docker socket | Add the user to the `docker` group and log in again |
+| `failed to connect to the docker API ... check if the path is correct and if the daemon is running`, or on older versions `Cannot connect to the Docker daemon ... Is the docker daemon running?` | The Docker daemon is stopped, or `DOCKER_HOST` points at the wrong place | `sudo systemctl status docker` |
+| `permission denied while trying to connect to the docker API` (older versions: `... to the Docker daemon socket`) | Your user may not use the Docker socket | Add the user to the `docker` group and log in again |
 
 Two rows need a note.
 
@@ -550,7 +556,7 @@ Local Volumes   8         3         3.4GB     1.1GB (32%)
 Build Cache     310       0         14.6GB    14.6GB
 ```
 
-`RECLAIMABLE` is what the matching prune command would free when run with `-a`. Build cache is often the largest line and the safest to clear. For a per-item breakdown, add `-v`. To see how much each container has written to its own filesystem:
+`RECLAIMABLE` is the most that cleaning up that type could free. Build cache is often the largest line and the safest to clear. For a per-item breakdown, add `-v`. To see how much each container has written to its own filesystem:
 
 ```bash
 docker ps -a -s --format 'table {{.Names}}\t{{.Size}}'
@@ -570,9 +576,9 @@ sudo du -h "$(docker inspect my-app --format '{{.LogPath}}')"
 Set a limit when you start a container:
 
 ```bash
-docker run -d --name limited --log-opt max-size=10m --log-opt max-file=3 alpine:3.22 sleep 3600
-docker inspect limited --format '{{json .HostConfig.LogConfig}}'
-docker rm -f limited
+docker run -d --name ts-limited --log-opt max-size=10m --log-opt max-file=3 alpine:3.22 sleep 3600
+docker inspect ts-limited --format '{{json .HostConfig.LogConfig}}'
+docker rm -f ts-limited
 ```
 
 Or set it for every new container in `/etc/docker/daemon.json`, then restart Docker:
