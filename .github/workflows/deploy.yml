@@ -4,17 +4,25 @@ on:
   push:
     branches:
       - main
+  # Lets a deploy be started by hand without pushing a commit.
+  workflow_dispatch:
 
 permissions:
   pages: write
   id-token: write
 
+# One deploy at a time. A newer push waits for the running deploy
+# instead of cancelling it halfway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
-  deploy:
+  # Build and deploy are separate jobs so that re-running a failed deploy
+  # does not build again. A second "github-pages" artifact in the same run
+  # makes deploy-pages fail with "Multiple artifacts named github-pages".
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -42,6 +50,13 @@ jobs:
         with:
           path: site
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
