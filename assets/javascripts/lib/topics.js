@@ -101,6 +101,7 @@
         "configuration",
         "reverse-proxy-load-balancing",
         "ssl-tls-security",
+        "performance-tuning",
       ],
     },
     Security: {
