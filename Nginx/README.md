@@ -73,4 +73,16 @@ Each topic is covered in its own guide. Start with the fundamentals - the guides
 </div>
 <span class="topic-card__check" aria-hidden="true">&#10003;</span>
 </a>
+<a class="topic-card" href="logging-monitoring/" data-guide="logging-monitoring" data-topic="Nginx">
+<span class="topic-card__number">6</span>
+<div class="topic-card__body">
+<div class="topic-card__title">Logging and Monitoring</div>
+<div class="topic-card__meta">
+<span class="meta-difficulty meta-difficulty--intermediate">Intermediate</span>
+<span class="meta-time">45 min</span>
+</div>
+<p class="topic-card__description">Access and error logs, custom and JSON formats, rotation, command-line analysis, and stub_status metrics in Prometheus and Grafana.</p>
+</div>
+<span class="topic-card__check" aria-hidden="true">&#10003;</span>
+</a>
 </div>

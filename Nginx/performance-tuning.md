@@ -813,4 +813,4 @@ solution: |
 
 ---
 
-**Previous:** [SSL/TLS and Security](ssl-tls-security.md) | [Back to Index](README.md)
+**Previous:** [SSL/TLS and Security](ssl-tls-security.md) | **Next:** [Logging and Monitoring](logging-monitoring.md) | [Back to Index](README.md)
