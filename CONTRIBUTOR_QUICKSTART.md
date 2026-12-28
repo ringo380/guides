@@ -28,76 +28,25 @@ Open [http://localhost:8000](http://localhost:8000) to preview your changes.
 
 ## Write Your First Guide
 
-### Step 1: Create the File
+### Step 1: Copy the Template
 
-Create a new `.md` file in the appropriate directory:
+The repository has a starter file, [`templates/guide-template.md`](https://github.com/ringo380/guides/blob/main/templates/guide-template.md). Copy it into the directory for your topic and give it a short, lowercase, hyphenated name:
 
 ```bash
 # Example: Create a guide about process management
-touch "Linux Essentials/process-management.md"
+cp templates/guide-template.md "Linux Essentials/process-management.md"
 ```
 
-### Step 2: Use the Template
+### Step 2: Fill It In
 
-Copy this template into your new file:
+The template already contains:
 
-````markdown
----
-difficulty: beginner
-time_estimate: 20 minutes
-prerequisites:
-  - Basic command line familiarity
-learning_outcomes:
-  - What the reader will be able to do after reading
-tags:
-  - linux
-  - process-management
----
+- The YAML frontmatter every guide needs, including the required `description`
+- The section layout, with `---` rules between major sections
+- A working stub for each interactive component: quiz, terminal, code walkthrough, command builder, and exercise
+- The Further Reading section and the navigation footer
 
-# Your Guide Title
-
-Brief introduction - what this guide covers and why it matters (2-3 sentences).
-
----
-
-## Overview
-
-Explain the core concept. Include practical examples.
-
-```bash
-# Example command
-command --option argument
-```
-
----
-
-## Common Tasks
-
-### Task One
-
-Step-by-step instructions with code examples.
-
-### Task Two
-
-More practical examples.
-
----
-
-## Troubleshooting
-
-Address common issues and solutions.
-
----
-
-## Further Reading
-
-- [Official Documentation](https://example.com) - Brief description
-- [Related Resource](https://example.com) - Brief description
-
----
-
-**Previous:** [Previous Guide](previous-guide.md) | **Next:** [Next Guide](next-guide.md) | [Back to Index](README.md)
-````
+Search the file for `REPLACE` and fill in each placeholder. Delete the sections and components you do not need, along with the instruction comments. The template is not part of the built site, so its placeholder links only start to matter once the file is in a topic directory.
 
 ### Step 3: Wire It Up
 
