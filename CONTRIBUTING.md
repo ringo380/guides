@@ -45,7 +45,7 @@ On Windows, or to skip installing all of this, run `./verify-container.sh` inste
 
 ### Write New Guides
 
-Have expertise in a sysadmin or development topic? Open an issue to propose a new guide, then write it in Markdown following the structure and style described below. New guide directories need updates to both `mkdocs.yml` (nav) and `setup-docs.sh` (symlink).
+Have expertise in a sysadmin or development topic? Open an issue to propose a new guide, then copy `templates/guide-template.md` into the topic directory and write it in Markdown following the structure and style described below. New guide directories need updates to both `mkdocs.yml` (nav) and `setup-docs.sh` (symlink).
 
 ### Improve Existing Content
 
@@ -164,6 +164,8 @@ More content, tables, admonitions as needed.
 
 **Previous:** [Previous Guide](previous-guide.md) | **Next:** [Next Guide](next-guide.md) | [Back to Index](README.md)
 ````
+
+`templates/guide-template.md` is a starter file with this structure and a working stub for each interactive component. Copy it instead of starting from an empty file.
 
 Key points:
 
