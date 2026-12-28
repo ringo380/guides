@@ -61,4 +61,16 @@ Each topic is covered in its own guide. Start with the fundamentals - the guides
 </div>
 <span class="topic-card__check" aria-hidden="true">&#10003;</span>
 </a>
+<a class="topic-card" href="performance-tuning/" data-guide="performance-tuning" data-topic="Nginx">
+<span class="topic-card__number">5</span>
+<div class="topic-card__body">
+<div class="topic-card__title">Performance Tuning</div>
+<div class="topic-card__meta">
+<span class="meta-difficulty meta-difficulty--advanced">Advanced</span>
+<span class="meta-time">55 min</span>
+</div>
+<p class="topic-card__description">Measuring first, workers and connection limits, keepalive, gzip and Brotli, request buffers, and proxy and FastCGI caching.</p>
+</div>
+<span class="topic-card__check" aria-hidden="true">&#10003;</span>
+</a>
 </div>

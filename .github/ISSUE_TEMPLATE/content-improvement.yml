@@ -74,6 +74,7 @@ body:
         - "Nginx: Configuration"
         - "Nginx: Reverse Proxy and Load Balancing"
         - "Nginx: SSL/TLS and Security"
+        - "Nginx: Performance Tuning"
         - "Security: TLS/SSL Fundamentals"
         - "Security: Certificate Management"
         - "Security: SSH Hardening"

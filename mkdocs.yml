@@ -215,6 +215,7 @@ nav:
       - Configuration: Nginx/configuration.md
       - Reverse Proxy and Load Balancing: Nginx/reverse-proxy-load-balancing.md
       - SSL/TLS and Security: Nginx/ssl-tls-security.md
+      - Performance Tuning: Nginx/performance-tuning.md
   - Security:
       - Index: Security/README.md
       - TLS/SSL Fundamentals: Security/tls-ssl-fundamentals.md
