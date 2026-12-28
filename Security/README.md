@@ -57,6 +57,18 @@ This section covers essential security practices for system administrators, focu
 </div>
 <span class="topic-card__check" aria-hidden="true">&#10003;</span>
 </a>
+<a class="topic-card" href="security-auditing-hardening/" data-guide="security-auditing-hardening" data-topic="Security">
+<span class="topic-card__number">5</span>
+<div class="topic-card__body">
+<div class="topic-card__title">Security Auditing and Hardening</div>
+<div class="topic-card__meta">
+<span class="meta-difficulty meta-difficulty--advanced">Advanced</span>
+<span class="meta-time">60 min</span>
+</div>
+<p class="topic-card__description">CIS benchmarks, Lynis and OpenSCAP scans, kernel and systemd hardening, file integrity monitoring with AIDE, and activity logging with auditd.</p>
+</div>
+<span class="topic-card__check" aria-hidden="true">&#10003;</span>
+</a>
 </div>
 
 ## Introduction
