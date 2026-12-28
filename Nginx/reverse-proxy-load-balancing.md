@@ -280,9 +280,21 @@ Always bound the retries. `proxy_next_upstream_tries 0` (the default) means "try
 
 ## Upstream Keepalive
 
-By default Nginx opens a new TCP connection to the backend for every request and closes it afterwards. Under load that is a measurable amount of handshake overhead and a steady supply of sockets in `TIME_WAIT`.
+Without keepalive, Nginx opens a new TCP connection to the backend for every request and closes it afterwards. Under load that is a measurable amount of handshake overhead and a steady supply of sockets in `TIME_WAIT`.
 
-The `keepalive` directive maintains a cache of idle connections per worker. It needs two companion directives in the location, and omitting them silently disables the benefit.
+Whether you get keepalive without asking depends on the version. Ten requests through each kind of `proxy_pass` opened this many backend connections:
+
+| `proxy_pass` target | Nginx 1.28 | Nginx 1.30 |
+|---------------------|------------|------------|
+| An `upstream` block with no `keepalive` line | 10 | 1 |
+| An `upstream` block with `keepalive 32;` only | 10 | 1 |
+| An `upstream` block with `keepalive 32;` and the two location directives below | 1 | 1 |
+| A literal address, such as `http://10.0.0.11:8080` | 10 | 10 |
+| A variable, such as `http://$backend:8080` | 10 | 10 |
+
+Nginx 1.29.7 turned keepalive on for every `upstream` block, with a default of `keepalive 32 local;`, and changed the proxy defaults to match. Before that release nothing is reused unless you configure all three pieces. On every version, a `proxy_pass` that names an address directly gets no connection reuse, which is one more reason to define an `upstream` block even for a single backend.
+
+The `keepalive` directive maintains a cache of idle connections per worker. Before 1.29.7 it needs two companion directives in the location, and omitting them silently disables the benefit. Writing all three works on every version.
 
 ```nginx
 upstream backend {
@@ -305,7 +317,9 @@ server {
 }
 ```
 
-`proxy_http_version 1.1;` matters because HTTP/1.0 has no persistent connections. Nginx used 1.0 for proxying by default until 1.29.7, which changed the default to 1.1. Distribution packages lag mainline by a long way, so set it explicitly rather than assuming the build in front of you has the newer default. `proxy_set_header Connection "";` is required because Nginx otherwise forwards a `Connection: close` header that tells the backend to hang up after one response.
+`proxy_http_version 1.1;` matters because HTTP/1.0 has no persistent connections. Nginx used 1.0 for proxying by default until 1.29.7, which changed the default to 1.1. Distribution packages lag mainline by a long way, so set it explicitly rather than assuming the build in front of you has the newer default. `proxy_set_header Connection "";` is required before 1.29.7 because those versions send a `Connection: close` header that tells the backend to hang up after one response. From 1.29.7 that header is no longer sent, and the line does no harm.
+
+The `local` parameter in the new default keeps each location's cached connections to itself. Without it, as in `keepalive 32;`, any location that proxies to the same upstream may reuse them.
 
 The `keepalive` number is idle connections *per worker*, not a total or a limit on concurrency. With 8 workers and `keepalive 32` you may hold up to 256 idle upstream connections, so the backend's own connection limit needs headroom above that.
 
@@ -321,7 +335,7 @@ The naive version hardcodes the header:
 proxy_set_header Connection "upgrade";   # breaks plain requests
 ```
 
-That sends `Connection: upgrade` on *every* request through the location, including ordinary REST calls that never asked to upgrade, which confuses some backends and defeats upstream keepalive. The correct pattern maps the header so it is only set when the client actually requested an upgrade:
+That sends `Connection: upgrade` on *every* request through the location, including ordinary REST calls that never asked to upgrade, which confuses some backends. The correct pattern maps the header so it is only set when the client actually requested an upgrade:
 
 ```nginx
 # http context, defined once
@@ -450,7 +464,7 @@ annotations:
   - line: 24
     text: "HTTP/1.0 has no persistent connections, and Nginx proxied with 1.0 by default until 1.29.7 changed it to 1.1. Set it explicitly, because distribution packages lag well behind that release."
   - line: 25
-    text: "Clears the Connection header Nginx would otherwise forward as 'close', which would make the backend hang up after each response and defeat the keepalive cache."
+    text: "Before Nginx 1.29.7, clears the 'Connection: close' header that Nginx would otherwise send, which makes the backend hang up after each response and defeats the keepalive cache. Newer versions do not send that header, so the line is harmless there."
   - line: 27
     text: "$host is the requested hostname with the port stripped, falling back to server_name. Without this the backend sees the upstream address as its Host."
   - line: 29
@@ -606,14 +620,14 @@ options:
 ```
 
 ```quiz
-question: "Your upstream has `keepalive 32;` but connections to the backend still close after every request. What is most likely missing?"
+question: "A server runs Nginx 1.24 from its distribution's packages. Its upstream has `keepalive 32;` but connections to the backend still close after every request. What is most likely missing?"
 type: multiple-choice
 options:
   - text: "A `zone` directive in the upstream block."
     feedback: "zone shares load balancing state across workers, which matters for health checks and least_conn. It has no bearing on connection reuse."
   - text: "`proxy_http_version 1.1;` and `proxy_set_header Connection \"\";` in the location."
     correct: true
-    feedback: "Correct! HTTP/1.0 has no persistent connections, and Nginx proxied with 1.0 by default until version 1.29.7. It also forwards a Connection: close header that tells the backend to hang up. Set both explicitly, since distribution packages lag well behind the release that changed the default."
+    feedback: "Correct! HTTP/1.0 has no persistent connections, and Nginx proxied with 1.0 by default until version 1.29.7. Those versions also send a Connection: close header that tells the backend to hang up. From 1.29.7 an upstream block reuses connections without either line, but setting both explicitly works everywhere."
   - text: "A higher `keepalive_timeout` in the http context."
     feedback: "That directive governs client-facing connections. The upstream equivalent is keepalive_timeout inside the upstream block, and it is not the usual cause."
   - text: "`proxy_buffering on;`"
@@ -655,7 +669,7 @@ scenario: |
   8. Log the peer that answered and the time it took
 hints:
   - "zone belongs inside the upstream block and needs a name and a size"
-  - "Upstream keepalive needs three things: the keepalive directive, HTTP/1.1, and an emptied Connection header"
+  - "Before Nginx 1.29.7, upstream keepalive needs three things: the keepalive directive, HTTP/1.1, and an emptied Connection header. Write all three so the configuration works on any version"
   - "proxy_set_header replaces the inherited set, so put the shared headers in a snippet and include it in both locations"
   - "The default retry set already excludes POST - the trap is adding non_idempotent, not forgetting a directive"
   - "A map in the http context turns $http_upgrade into the right Connection value for both kinds of request"
@@ -697,7 +711,7 @@ solution: |
       location / {
           proxy_pass http://app_pool;
 
-          # Upstream keepalive: all three are required
+          # Upstream keepalive: all three are required before Nginx 1.29.7
           proxy_http_version 1.1;
           proxy_set_header Connection "";
 
