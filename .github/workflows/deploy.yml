@@ -7,9 +7,8 @@ on:
   # Lets a deploy be started by hand without pushing a commit.
   workflow_dispatch:
 
-permissions:
-  pages: write
-  id-token: write
+# No permissions by default. Each job asks for what it needs.
+permissions: {}
 
 # One deploy at a time. A newer push waits for the running deploy
 # instead of cancelling it halfway.
@@ -22,7 +21,11 @@ jobs:
   # does not build again. A second "github-pages" artifact in the same run
   # makes deploy-pages fail with "Multiple artifacts named github-pages".
   build:
+    # A manual run can be started from any branch. Only main may publish.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
 
@@ -53,6 +56,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
