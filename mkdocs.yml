@@ -222,6 +222,7 @@ nav:
       - Certificate Management: Security/certificate-management.md
       - SSH Hardening: Security/ssh-hardening.md
       - Encryption at Rest: Security/encryption-at-rest.md
+      - Security Auditing and Hardening: Security/security-auditing-hardening.md
   - Docker:
       - Index: Docker/README.md
       - Fundamentals: Docker/fundamentals.md

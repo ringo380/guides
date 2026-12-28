@@ -106,7 +106,7 @@
     },
     Security: {
       prefix: "Security/",
-      guides: ["tls-ssl-fundamentals", "certificate-management", "ssh-hardening", "encryption-at-rest"],
+      guides: ["tls-ssl-fundamentals", "certificate-management", "ssh-hardening", "encryption-at-rest", "security-auditing-hardening"],
     },
     Docker: {
       prefix: "Docker/",

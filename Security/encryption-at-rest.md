@@ -889,4 +889,4 @@ solution: |
 
 ---
 
-**Previous:** [SSH Hardening and Key Management](ssh-hardening.md) | [Back to Index](README.md)
+**Previous:** [SSH Hardening and Key Management](ssh-hardening.md) | **Next:** [Security Auditing and Hardening](security-auditing-hardening.md) | [Back to Index](README.md)
