@@ -81,6 +81,7 @@ body:
         - "Security: SSH Hardening"
         - "Security: Encryption at Rest"
         - "Security: Security Auditing and Hardening"
+        - "Security: Secrets Management"
         - "Docker: Fundamentals"
         - "Docker: Compose"
         - "Docker: Dockerfile Best Practices"

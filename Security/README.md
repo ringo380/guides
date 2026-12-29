@@ -69,6 +69,18 @@ This section covers essential security practices for system administrators, focu
 </div>
 <span class="topic-card__check" aria-hidden="true">&#10003;</span>
 </a>
+<a class="topic-card" href="secrets-management/" data-guide="secrets-management" data-topic="Security">
+<span class="topic-card__number">6</span>
+<div class="topic-card__body">
+<div class="topic-card__title">Secrets Management</div>
+<div class="topic-card__meta">
+<span class="meta-difficulty meta-difficulty--advanced">Advanced</span>
+<span class="meta-time">60 min</span>
+</div>
+<p class="topic-card__description">Where secrets leak, encrypted files with age and SOPS, Vault policies and short-lived credentials, sealed secrets for Kubernetes, and rotation.</p>
+</div>
+<span class="topic-card__check" aria-hidden="true">&#10003;</span>
+</a>
 </div>
 
 ## Introduction
