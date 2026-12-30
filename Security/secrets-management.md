@@ -138,7 +138,7 @@ The designs combine. A common small setup is SOPS for the configuration in Git, 
 
 [**age**](https://github.com/FiloSottile/age) is a file encryption tool with no configuration and very few options. It replaces GPG for the job of "encrypt this file so that these people can read it".
 
-Debian and Ubuntu package it (`sudo apt install age`). The packaged version is usually older than the current release, which matters for one thing described below. Release binaries are on the project's GitHub page.
+Debian and Ubuntu package it (`sudo apt install age`). The packaged version is usually older than the current release. Debian 13 ships 1.2.1, which cannot use the keys the current release creates, as described below. Check yours with `age --version`. Release binaries are on the project's GitHub page.
 
 ### Keys
 
@@ -157,7 +157,7 @@ age-keygen -y key.txt
 ```
 
 !!! warning "Key length depends on the version"
-    Since version 1.4.0, `age-keygen` creates post-quantum keys by default. The public key starts with `age1pq1` and is about 1,960 characters long. Earlier versions create keys that start with `age1` and are 62 characters long, and from 1.4.0 `age` prints a warning when you use one, because a file encrypted to such a key could be decrypted by a future quantum computer. Versions before 1.3.0 cannot use the long keys at all. Check that everyone who must decrypt has a new enough version before you switch. This guide shortens every key to its first few characters.
+    Since version 1.4.0, `age-keygen` creates post-quantum keys by default. The public key starts with `age1pq1` and is about 1,960 characters long. Earlier versions create keys that start with `age1` and are 62 characters long, and from 1.4.0 `age` prints a warning when you use one, because a file encrypted to such a key could be decrypted by a future quantum computer. Versions before 1.3.0 cannot use the long keys at all: they can neither encrypt to one nor decrypt with one, and decrypting fails with `unknown identity type`. That includes the 1.2.1 package in Debian 13. A new version still reads files made with the short keys. Check that everyone who must decrypt has a new enough version before you switch. This guide shortens every key to its first few characters.
 
 ### Encrypting and Decrypting
 
